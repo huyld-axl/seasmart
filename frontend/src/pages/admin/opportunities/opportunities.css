@@ -11,6 +11,9 @@
 .rq__count { margin-left: 4px; color: var(--muted); font-weight: 500; }
 .rq__group-hint { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
 .rq__fields { display: grid; gap: 6px; min-width: 0; }
+.rq__field { display: grid; gap: 4px; min-width: 0; }
+.rq__field > label { color: var(--muted); font-size: 13px; }
+.rq__field + .rq__field { margin-top: 6px; }
 .rq__inline { display: flex; flex-wrap: wrap; gap: 8px; }
 .rq__inline > .ant-select { flex: 1 1 200px; min-width: 0; }
 .rq__inline > .ant-input-number, .rq__inline > .ant-input-number-affix-wrapper { width: 130px; }
@@ -154,6 +157,9 @@
   .sf-layout .rq__fields { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: center; gap: 6px; }
   .sf-layout .rq__fields:has(.ant-segmented) { grid-template-columns: 170px minmax(0, 1fr); grid-auto-flow: row; }
   .sf-layout .rq__inline { flex-wrap: nowrap; gap: 6px; }
+  /* Form gọn: nhãn từng ô chỉ cho trình đọc màn hình, giữ một dòng như bảng. */
+  .sf-layout .rq__field + .rq__field { margin-top: 0; }
+  .sf-layout .rq__field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .sf-layout .rq__inline > .ant-input-number, .sf-layout .rq__inline > .ant-input-number-affix-wrapper { width: 110px; flex: none; }
   .sf-layout .rq__empty { padding: 6px 10px; font-size: 12px; }
   .sf-layout .rq .ant-btn-icon-only { width: 28px; height: 28px; }
@@ -163,3 +169,4 @@
   .sf-layout .rq .ant-segmented { --ant-segmented-item-selected-bg: var(--surface); font-size: 12px; }
   .sf-layout .rq .ant-segmented .ant-segmented-item-label { min-height: 22px; line-height: 22px; padding: 0 8px; }
 }
+.rq__error { color: var(--error-text); font-size: 12px; }

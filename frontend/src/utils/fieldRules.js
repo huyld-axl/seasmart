@@ -69,7 +69,12 @@ export const ownerRules = {
       if (!/^https?:\/\/[^\s/]+\.[^\s/]+\S*$/i.test(website)) return Promise.reject(new Error(message))
       try {
         // Bộ phân tích URL kiểm tra cả hostname và cổng, kể cả cổng vượt giới hạn.
-        new URL(website)
+        const { hostname } = new URL(website)
+        // URL() vẫn nhận các hostname như a..com, -a.com và a_b.com.
+        const labels = hostname.split('.')
+        if (hostname.length > 253 || labels.some((label) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label))) {
+          return Promise.reject(new Error('Tên miền website không hợp lệ'))
+        }
         return Promise.resolve()
       } catch {
         return Promise.reject(new Error(message))

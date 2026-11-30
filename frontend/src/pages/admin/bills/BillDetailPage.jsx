@@ -1,3 +1,4 @@
+import PersonName from '../../../components/ds/PersonName'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { App, Button, Dropdown, Skeleton } from 'antd'
@@ -141,7 +142,7 @@ export default function BillDetailPage() {
           </div>
           <dl className="crew-head__meta">
             <div className="crew-head__pair"><dt>Hợp đồng</dt><dd><Link className="ds-mono" to={`/contracts/${bill.contract.id}`}>{bill.contract.contract_number}</Link></dd></div>
-            <div className="crew-head__pair"><dt>Thuyền viên</dt><dd><Link to={`/seafarers/${bill.seafarer.id}`}>{bill.seafarer.full_name}</Link>&nbsp;<span className="vd-muted">· {bill.seafarer.rank_name}</span></dd></div>
+            <div className="crew-head__pair"><dt>Thuyền viên</dt><dd><Link to={`/seafarers/${bill.seafarer.id}`}><PersonName>{bill.seafarer.full_name}</PersonName></Link>&nbsp;<span className="vd-muted">· {bill.seafarer.rank_name}</span></dd></div>
             <div className="crew-head__pair"><dt>Đối tác</dt><dd><Link to={`/partners/${bill.ship_owner.id}`}>{bill.ship_owner.company_name}</Link></dd></div>
             <div className="crew-head__pair"><dt>Kỳ</dt><dd className="ds-num">{formatDate(bill.period_start)} → {formatDate(bill.period_end)}</dd></div>
             <div className="crew-head__pair"><dt>Hạn</dt><dd className="ds-num">{formatDate(bill.due_date)} ({WEEKDAY[dayjs(bill.due_date).day()]})</dd></div>

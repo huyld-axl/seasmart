@@ -1,5 +1,6 @@
 import useFormShortcuts from '../../../hooks/useFormShortcuts'
-import OwnershipFields, { ownershipProblem } from './OwnershipFields'
+import OwnershipFields from './OwnershipFields'
+import { ownershipProblem } from './ownershipProblem'
 import useEditConflict from '../../../hooks/useEditConflict'
 import { newRequestKey } from '../../../lib/idempotency'
 import { useMemo, useRef, useState } from 'react'
@@ -171,9 +172,10 @@ function PartnerForm({ owner }) {
     if (new Set(vessels.filter((v) => v.id).map((v) => v.id)).size !== vessels.filter((v) => v.id).length) { toast.error('Mỗi tàu chỉ được chọn một lần.'); return }
     setSubmitting(true)
     try {
-      const row = await save.mutateAsync(isEdit ? { id: owner.id, ...partnerToPayload(formValues), version: owner.version } : { ...partnerToPayload(formValues), requestKey: requestKey.current })
+      const ownerships = vessels.filter((v) => v.dirty || !v.locked).map((v) => ({ vessel_id: v.id, ownership_id: v.ownership_id || null, expected_owner_id: v.ship_owner_id ?? null, started_at: v.started_at, ended_at: v.is_current === false ? v.ended_at : null, is_current: v.is_current !== false }))
+      const row = await save.mutateAsync(isEdit ? { id: owner.id, ...partnerToPayload(formValues), version: owner.version } : { ...partnerToPayload(formValues), ownerships, requestKey: requestKey.current })
       const remaining = []
-      for (const vessel of vessels.filter((v) => v.dirty || !v.locked)) {
+      for (const vessel of isEdit ? vessels.filter((v) => v.dirty || !v.locked) : []) {
         try {
           if (vessel.locked && vessel.vessel_name.trim() !== vessel.original_name) await vesselApi.update(vessel.id, { vessel_name: vessel.vessel_name.trim() })
           const selected = vessel

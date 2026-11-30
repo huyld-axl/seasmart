@@ -1,3 +1,4 @@
+import PersonName from '../../../components/ds/PersonName'
 import { formatCalendarDuration } from '../../../utils/format'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -295,7 +296,7 @@ export default function ContractDetailPage() {
           <p className="crew-head__desc">Chức danh {position.rank_name}</p>
           <dl className="crew-head__meta">
             <div className="crew-head__pair"><dt>Thuyền viên</dt>
-            <dd>{can('seafarer.view') ? <Link to={`/seafarers/${seafarer.id}`}>{seafarer.full_name}</Link> : seafarer.full_name}</dd></div>
+            <dd>{can('seafarer.view') ? <Link to={`/seafarers/${seafarer.id}`}><PersonName>{seafarer.full_name}</PersonName></Link> : <PersonName>{seafarer.full_name}</PersonName>}</dd></div>
             {place.ship_owner_name ? (
               <>
                 <div className="crew-head__pair"><dt>Chủ tàu</dt>

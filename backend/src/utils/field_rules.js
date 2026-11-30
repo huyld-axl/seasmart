@@ -51,6 +51,7 @@ function seafarerErrors(data, today = new Date().toISOString().slice(0, 10)) {
     rangeCheck(data.height_cm, 50, 300, 'Chiều cao từ 50 đến 300 cm'),
     rangeCheck(data.weight_kg, 20, 500, 'Cân nặng từ 20 đến 500 kg'),
     rangeCheck(data.children_count, 0, 30, 'Số con từ 0 đến 30'),
+    text(data.children_count) !== '' && !Number.isInteger(Number(data.children_count)) ? 'Số con phải là số nguyên' : null,
     phoneCheck(data.phone_primary, 'Số điện thoại không hợp lệ: gồm 8–15 chữ số và không được toàn số 0', true),
     phoneCheck(data.phone_secondary, 'Số điện thoại phụ không hợp lệ: gồm 8–15 chữ số và không được toàn số 0', true),
     check(data.email, REGEX.email, 'Email chưa đúng dạng'),
@@ -105,7 +106,9 @@ function websiteCheck(value) {
   const message = 'URL không hợp lệ. Website phải dùng http:// hoặc https:// và có cổng hợp lệ.'
   if (!REGEX.website.test(website)) return message
   try {
-    new URL(website)
+    const { hostname } = new URL(website)
+    const labels = hostname.split('.')
+    if (hostname.length > 253 || labels.some((label) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label))) return 'Tên miền website không hợp lệ'
     return null
   } catch {
     return message

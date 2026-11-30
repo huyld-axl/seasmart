@@ -21,7 +21,7 @@ export default function SlidePanel({ open, title, description, onClose, footer, 
         <div className="ds-panel__head">
           <div className="ds-panel__heading">
             <h2 className="ds-panel__title">{title}</h2>
-            {description ? <p className="ds-panel__desc">{description}</p> : null}
+            {description ? <p className="ds-panel__desc" title={typeof description === 'string' ? description : undefined}>{description}</p> : null}
           </div>
           <Button type="text" icon={<CloseOutlined />} onClick={onClose} aria-label="Đóng" />
         </div>

@@ -351,9 +351,11 @@
 .ds-panel .ant-drawer-body { padding: 24px; }
 .ds-panel .ant-drawer-footer { padding: 16px 24px; border-top: 1px solid var(--border); }
 .ds-panel__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.ds-panel__heading { min-width: 0; }
+.ds-panel .ant-drawer-header-title, .ds-panel .ant-drawer-title { min-width: 0; }
+.ds-panel__heading { flex: 1; min-width: 0; }
+.ds-panel__head > .ant-btn { flex-shrink: 0; }
 .ds-panel__title { margin: 0; font-size: 18px; font-weight: 600; line-height: 28px; }
-.ds-panel__desc { margin: 2px 0 0; color: var(--muted); font-size: 14px; font-weight: 400; text-wrap: pretty; }
+.ds-panel__desc { margin: 2px 0 0; color: var(--muted); font-size: 14px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-panel__foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 
 /* Nút form danh mục không tự đổi hàng khi xuất hiện spinner đang lưu. */

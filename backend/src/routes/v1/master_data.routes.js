@@ -117,6 +117,9 @@ function makeCrud(table, orderBy = 'name_vi') {
       assertMasterData(table, body)
       if (table === 'country') normalizeCountry(body)
       if (table === 'certificate_type') normalizeCertificateType(body)
+      // Form thêm bỏ qua ô chưa nhập; các cột name_en này là NOT NULL.
+      // Giữ tên tiếng Anh tuỳ chọn giống form sửa bằng cách lưu chuỗi rỗng.
+      if ((table === 'certificate_type' || table === 'vessel_type') && body.name_en == null) body.name_en = ''
       const cols = getAllowedCols(table, body)
       if (!cols.length) return reply.code(400).send({ error: 'Không có dữ liệu hợp lệ' })
       const sql = `INSERT INTO "${table}" (${cols.map((c) => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`

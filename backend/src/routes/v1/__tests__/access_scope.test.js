@@ -62,6 +62,31 @@ const as = (permissions, scopes = {}, extra = {}) => ({ 'x-access': JSON.stringi
 const get = (url, headers) => app.inject({ method: 'GET', url, headers })
 const executed = (re) => calls.some((c) => re.test(c.sql))
 
+describe('thêm danh mục với tên tiếng Anh tuỳ chọn', () => {
+  for (const [resource, table] of [['certificate-types', 'certificate_type'], ['vessel-types', 'vessel_type']]) {
+    for (const englishName of [undefined, null, '', 'English name']) {
+      it(`${resource}: thêm với name_en=${String(englishName)}`, async () => {
+        rules = [
+          [`INSERT INTO "${table}"`, (sql, params) => {
+            const columns = sql.match(/\(([^)]+)\)/)[1].split(',').map((column) => column.trim().replaceAll('"', ''))
+            expect(columns).toContain('name_en')
+            expect(params[columns.indexOf('name_en')]).toBe(englishName ?? '')
+            return [{ insertId: 901 }]
+          }],
+          [`SELECT * FROM "${table}"`, () => [[{ id: 901, code: 'QA-136', name_vi: 'Danh mục QA', name_en: englishName ?? '' }]]],
+        ]
+        const response = await app.inject({
+          method: 'POST', url: `/admin/master/${resource}`,
+          headers: as(['catalog.update']),
+          payload: { code: 'QA-136', name_vi: 'Danh mục QA', ...(englishName === undefined ? {} : { name_en: englishName }) },
+        })
+        expect(response.statusCode).toBe(201)
+        expect(response.json().name_en).toBe(englishName ?? '')
+      })
+    }
+  }
+})
+
 describe('tìm kiếm thuyền viên', () => {
   it.each(['Linh', 'linh', 'Tien Linh', 'Le Tien Linh', 'Lê Tiến Linh'])('danh sách và số đếm tìm bất kỳ phần tên, bỏ dấu: %s', async (search) => {
     rules = [

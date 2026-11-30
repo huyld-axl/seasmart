@@ -2,6 +2,15 @@ import { describe, it, expect } from 'vitest'
 import { assertSeafarerData, seafarerErrors } from '../field_rules'
 
 describe('field_rules: hồ sơ thuyền viên', () => {
+  it('bắt buộc tên ngân hàng khi có số tài khoản, kiểm riêng từng dòng', () => {
+    for (const bank_name of ['', '   ', null, undefined]) {
+      expect(seafarerErrors({ bank_accounts: [{ account_number: '0123456789', bank_name }] })).toEqual(['Tài khoản 1: Nhập tên ngân hàng'])
+      expect(seafarerErrors({ bank_account_number: '0123456789', bank_name })).toEqual(['Nhập tên ngân hàng'])
+    }
+    expect(seafarerErrors({ bank_accounts: [{ bank_name: 'VCB', account_number: '0123456789' }, { account_number: '9876543210' }] })).toEqual(['Tài khoản 2: Nhập tên ngân hàng'])
+    expect(seafarerErrors({ bank_accounts: [{}, { bank_name: 'VCB', account_number: '0123456789' }] })).toEqual([])
+    expect(seafarerErrors({ bank_account_number: '0123456789', bank_name: 'VCB' })).toEqual([])
+  })
   it('số con phải là số nguyên, nhận 0 và ô trống', () => {
     for (const children_count of [1.5, '1.5']) {
       expect(seafarerErrors({ children_count })).toContain('Số con phải là số nguyên')

@@ -834,7 +834,15 @@ function SeafarerForm({ id, seafarer, contacts, countries }) {
                         <Form.Item name={[name, 'id']} hidden noStyle>
                           <Input />
                         </Form.Item>
-                        <Form.Item name={[name, 'bank_name']} label="Tên ngân hàng" className="sf-c4">
+                        <Form.Item name={[name, 'bank_name']} label="Tên ngân hàng" className="sf-c4"
+                          dependencies={[[ 'bank_accounts', name, 'account_number' ]]}
+                          rules={[({ getFieldValue }) => ({
+                            validator(_, value) {
+                              return String(getFieldValue(['bank_accounts', name, 'account_number']) ?? '').trim() && !String(value ?? '').trim()
+                                ? Promise.reject(new Error('Nhập tên ngân hàng'))
+                                : Promise.resolve()
+                            },
+                          })]}>
                           <Input placeholder="VD: Vietcombank" maxLength={100} />
                         </Form.Item>
                         <Form.Item name={[name, 'account_number']} label="Số tài khoản" className="sf-c4" normalize={digitsOnly} rules={fieldRules.bankAccount}>

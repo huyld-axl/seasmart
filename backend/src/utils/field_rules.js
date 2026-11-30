@@ -58,6 +58,7 @@ function seafarerErrors(data, today = new Date().toISOString().slice(0, 10)) {
     check(data.social_insurance_number, REGEX.socialInsurance, 'Số BHXH gồm 10 chữ số'),
     check(data.full_name, REGEX.personName, 'Họ và tên phải có ít nhất một chữ cái và không chứa chữ số'),
     check(data.bank_account_number, REGEX.bankAccount, 'Số tài khoản gồm 6–30 chữ số'),
+    text(data.bank_account_number) && !text(data.bank_name) && !Array.isArray(data.bank_accounts) ? 'Nhập tên ngân hàng' : null,
   ]
   if (Number(data.children_count) < 0 || Number(data.height_cm) < 0 || Number(data.weight_kg) < 0) errors.push('Số không được âm')
   for (const key of ['date_of_birth', 'passport_issued_date', 'national_id_issued_date']) {
@@ -75,6 +76,7 @@ function seafarerErrors(data, today = new Date().toISOString().slice(0, 10)) {
   for (const [i, row] of (Array.isArray(data.bank_accounts) ? data.bank_accounts : []).entries()) {
     const e = check(row?.account_number, REGEX.bankAccount, `Tài khoản ${i + 1}: số tài khoản gồm 6–30 chữ số`) || check(row?.account_holder, REGEX.personName, `Tài khoản ${i + 1}: tên chủ tài khoản phải có ít nhất một chữ cái và không chứa chữ số`)
     if (e) errors.push(e)
+    else if (text(row?.account_number) && !text(row?.bank_name)) errors.push(`Tài khoản ${i + 1}: Nhập tên ngân hàng`)
   }
   for (const [i, row] of (Array.isArray(data.contacts) ? data.contacts : []).entries()) {
     const e =

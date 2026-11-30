@@ -1,5 +1,6 @@
 import useFormShortcuts from '../../../hooks/useFormShortcuts'
-import OwnershipFields, { ownershipProblem } from './OwnershipFields'
+import OwnershipFields from './OwnershipFields'
+import { ownershipProblem } from './ownershipProblem'
 import useEditConflict from '../../../hooks/useEditConflict'
 import { newRequestKey } from '../../../lib/idempotency'
 import { useMemo, useRef, useState } from 'react'

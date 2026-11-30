@@ -83,7 +83,9 @@ export default function SeafarerListPage() {
     setExporting(true)
     try {
       const params = new URLSearchParams()
-      if (search.trim()) params.set('search', search.trim())
+      Object.entries(query).forEach(([key, value]) => {
+        if (key !== 'page' && key !== 'limit' && value !== undefined && value !== null && value !== '') params.set(key, String(value))
+      })
       const res = await api.get(`/seafarers/export?${params}`, { responseType: 'blob' })
       const url = URL.createObjectURL(res.data)
       const link = document.createElement('a')

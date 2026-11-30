@@ -62,6 +62,30 @@ const as = (permissions, scopes = {}, extra = {}) => ({ 'x-access': JSON.stringi
 const get = (url, headers) => app.inject({ method: 'GET', url, headers })
 const executed = (re) => calls.some((c) => re.test(c.sql))
 
+describe('xuất Excel theo trạng thái và bộ lọc thuyền viên', () => {
+  it('áp dụng tab, tìm kiếm, bộ lọc và phạm vi own; không phân trang file xuất', async () => {
+    const response = await get('/seafarers/export?tab=onboard&search=QA&rank_ids=2,3&vessel_ids=4&certificate_type_ids=5&age_min=20&age_max=50&page=2&limit=1', as(['seafarer.view'], { seafarer: 'own' }))
+    expect(response.statusCode).toBe(200)
+    expect(response.headers['content-type']).toContain('spreadsheetml')
+    const query = calls.find(({ sql }) => sql.includes('s.bank_account_number'))
+    expect(query.sql).toContain('s.created_by = ?')
+    expect(query.sql).toContain('s.current_rank_id IN (?)')
+    expect(query.sql).toContain('sv.vessel_id IN (?)')
+    expect(query.sql).toContain('sc.certificate_type_id = ?')
+    expect(query.sql).toContain('AGE(CURRENT_DATE, s.date_of_birth)')
+    expect(query.sql).toContain(require('../../../utils/crew_overview').TAB_CONDITIONS.onboard)
+    expect(query.params).toEqual([7, '%QA%', '%QA%', '%QA%', '%QA%', [2, 3], [2, 3], [4], 20, 50, 5])
+    expect(query.sql).not.toContain('OFFSET')
+  })
+  it('tab tất cả không thêm điều kiện đang trên tàu', async () => {
+    const response = await get('/seafarers/export?tab=all', as(['seafarer.view']))
+    expect(response.statusCode).toBe(200)
+    const query = calls.find(({ sql }) => sql.includes('s.bank_account_number'))
+    expect(query.sql).not.toContain(require('../../../utils/crew_overview').TAB_CONDITIONS.onboard)
+    expect(query.params).toEqual([])
+  })
+})
+
 describe('thêm danh mục với tên tiếng Anh tuỳ chọn', () => {
   for (const [resource, table] of [['certificate-types', 'certificate_type'], ['vessel-types', 'vessel_type']]) {
     for (const englishName of [undefined, null, '', 'English name']) {

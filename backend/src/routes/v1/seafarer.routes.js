@@ -46,10 +46,18 @@ async function seafarerRoutes(fastify) {
     },
     async (request, reply) => {
       const { search, status, rank_id } = request.query
+      const ids = (value) => [...new Set(String(value || '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 50)
+      const age = (value) => value !== undefined && value !== '' && Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 120 ? Number(value) : null
       const buffer = await seafarerService.exportExcel({
         search,
         status,
         rank_id,
+        tab: request.query.tab,
+        rankIds: ids(request.query.rank_ids),
+        vesselIds: ids(request.query.vessel_ids),
+        certTypeIds: ids(request.query.certificate_type_ids),
+        ageMin: age(request.query.age_min),
+        ageMax: age(request.query.age_max),
         ownerId: ownerIdFor(request, 'seafarer'),
       })
       const filename = `thuyen-vien-${new Date().toISOString().slice(0, 10)}.xlsx`

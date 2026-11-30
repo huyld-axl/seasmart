@@ -191,9 +191,7 @@ const SORTS = {
   name_desc: `${GIVEN} DESC, ${FULL} DESC, s.id DESC`,
 }
 
-const seafarerService = {
-  async list({ page = 1, limit = 20, search, status, rank_id, tab, ownerId, rankIds = [], vesselIds = [], certTypeIds = [], ageMin = null, ageMax = null, sort = null }) {
-    const offset = (page - 1) * limit
+function crewFilters({ search, status, rank_id, ownerId, rankIds = [], vesselIds = [], certTypeIds = [], ageMin = null, ageMax = null }) {
     const where = ['s.deleted_at IS NULL']
     const params = []
 
@@ -243,6 +241,14 @@ const seafarerService = {
         AND sc.certificate_type_id = ? AND (sc.no_expiry = 1 OR sc.expiry_date IS NULL OR sc.expiry_date >= CURRENT_DATE))`)
       params.push(typeId)
     }
+
+    return { where, params }
+}
+
+const seafarerService = {
+  async list({ page = 1, limit = 20, search, status, rank_id, tab, ownerId, rankIds = [], vesselIds = [], certTypeIds = [], ageMin = null, ageMax = null, sort = null }) {
+    const offset = (page - 1) * limit
+    const { where, params } = crewFilters({ search, status, rank_id, ownerId, rankIds, vesselIds, certTypeIds, ageMin, ageMax })
 
     // Số đếm của từng tab (màn A1) tính trên bộ lọc hiện tại, trước khi lọc theo tab.
     const baseWhere = 'WHERE ' + where.join(' AND ')
@@ -534,28 +540,9 @@ const seafarerService = {
     return { success: true }
   },
 
-  async exportExcel({ search, status, rank_id, ownerId }) {
-    const where = ['s.deleted_at IS NULL']
-    const params = []
-
-    if (ownerId) {
-      where.push('s.created_by = ?')
-      params.push(ownerId)
-    }
-
-    if (search) {
-      where.push('(unaccent(s.full_name::text) ILIKE unaccent(?) OR unaccent(s.national_id::text) ILIKE unaccent(?) OR unaccent(s.seaman_book_number::text) ILIKE unaccent(?) OR unaccent(s.seafarer_code::text) ILIKE unaccent(?))')
-      const q = `%${search.trim()}%`
-      params.push(q, q, q, q)
-    }
-    if (status) {
-      where.push('s.status = ?')
-      params.push(status)
-    }
-    if (rank_id) {
-      where.push('s.current_rank_id = ?')
-      params.push(parseInt(rank_id))
-    }
+  async exportExcel({ search, status, rank_id, ownerId, tab, rankIds = [], vesselIds = [], certTypeIds = [], ageMin = null, ageMax = null }) {
+    const { where, params } = crewFilters({ search, status, rank_id, ownerId, rankIds, vesselIds, certTypeIds, ageMin, ageMax })
+    if (tab && TAB_CONDITIONS[tab]) where.push(TAB_CONDITIONS[tab])
 
     const EXPORT_LIMIT = 10000
     const [rows] = await pool.query(

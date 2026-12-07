@@ -36,6 +36,8 @@ const num = (value, unit) => {
   return unit ? `${text} ${unit}` : text
 }
 const yesNo = (value) => (Number(value) === 1 ? 'Có' : 'Không')
+// 'YYYY-MM-DD' (cột date) -> 'DD/MM/YYYY'.
+export const showDate = (value) => (filled(value) ? String(value).slice(0, 10).split('-').reverse().join('/') : null)
 
 // Chữ trong ô đầu tên đối tác: hai chữ đầu của hai từ đầu, viết hoa.
 export function initialsOfName(name = '') {
@@ -56,6 +58,8 @@ export function vesselSections(v, { linkOwner } = {}) {
         ['Số IMO', v.imo_number, 4, 'mono'],
         ['Call Sign', v.call_sign, 4],
         ['MMSI', v.mmsi, 4],
+        ['Số đăng ký quốc gia', v.official_number, 4],
+        ['Số Inmarsat', v.inmarsat_number, 4],
       ],
     },
     {
@@ -67,8 +71,26 @@ export function vesselSections(v, { linkOwner } = {}) {
         ['Năm đóng', v.year_built, 4],
         ['Cảng đăng ký', v.port_of_registry_name, 4],
         ['Tổ chức đăng kiểm', v.classification_society, 4],
+        ['Số đăng kiểm', v.class_number, 4],
+        ['Ký hiệu cấp tàu', v.class_notation, 8],
+        ['Loại tàu theo SOLAS', v.solas_category, 4],
+        ['Vùng hoạt động', v.trade_area, 4],
+        ['Cấp băng', v.ice_class, 4],
         ['Trạng thái', labelOf(VESSEL_STATUS_OPTIONS, v.status), 4],
         ['Trạng thái đăng kiểm', labelOf(CLASS_STATUS_OPTIONS, v.class_status), 4],
+        ['Ghi chú hoạt động', v.service_note, 12],
+      ],
+    },
+    {
+      key: 'build',
+      title: 'Đóng tàu và lên đà',
+      fields: [
+        ['Nhà máy đóng', v.shipyard, 8],
+        ['Số thân tàu', v.hull_number, 4],
+        ['Mẫu thiết kế', v.ship_design, 4],
+        ['Ngày bàn giao', showDate(v.delivery_date), 4],
+        ['Lên đà gần nhất', showDate(v.last_dry_dock), 4],
+        ['Lên đà kế tiếp', showDate(v.next_dry_dock), 4],
       ],
     },
     {
@@ -79,8 +101,31 @@ export function vesselSections(v, { linkOwner } = {}) {
         ['NT', num(v.net_tonnage, 'NT'), 4],
         ['DWT', num(v.deadweight, 'tấn'), 4],
         ['LOA', num(v.length_overall, 'm'), 4],
+        ['Chiều rộng (B)', num(v.breadth, 'm'), 4],
+        ['Chiều cao mạn (D)', num(v.depth, 'm'), 4],
+        ['Mớn nước', num(v.draft, 'm'), 4],
+        ['Tốc độ', num(v.service_speed, 'hải lý/giờ'), 4],
         ['Sức chứa hành khách', num(v.passenger_capacity, 'người'), 4],
         ['Định biên thuyền viên', num(v.crew_capacity, 'người'), 4],
+      ],
+    },
+    {
+      key: 'cargo',
+      title: 'Hàng hoá',
+      fields: [
+        ['Sức chở container', num(v.teu, 'TEU'), 4],
+        ['TEU ở 14 tấn', num(v.teu_14, 'TEU'), 4],
+        ['Chỗ container lạnh', num(v.reefer_capacity, 'TEU'), 4],
+        ['Sức chở hàng lỏng', num(v.liquid_capacity, 'm³'), 6],
+        ['Số hầm hàng', num(v.hold_count, 'hầm'), 6],
+        ['Sức chở hạt', v.grain_capacity, 4],
+        ['Sức chở quặng', v.ore_capacity, 4],
+        ['Sức chở hàng lạnh', v.reefer_cargo_capacity, 4],
+        ['Sức chở ô tô', v.car_capacity, 6],
+        ['Sức chở xe tải', v.truck_capacity, 6],
+        ['Dung tích két', v.tank_capacity, 12, 'pre'],
+        ['Dung tích nhiên liệu', v.fuel_capacity, 12, 'pre'],
+        ['Cẩu và thiết bị làm hàng', v.cargo_gear, 12, 'pre'],
       ],
     },
     {
@@ -90,8 +135,20 @@ export function vesselSections(v, { linkOwner } = {}) {
         ['Công suất máy', num(v.engine_power_kw, 'kW'), 4],
         ['Loại động cơ', v.engine_type, 4],
         ['DP Class', labelOf(DP_CLASS_OPTIONS, v.dp_class), 4],
+        ['Hãng máy chính', v.engine_maker, 4],
+        ['Model máy chính', v.engine_model, 4],
+        ['Vòng quay máy chính', num(v.engine_rpm, 'v/ph'), 4],
+        ['Kiểu chân vịt', v.propulsion_type, 12],
+        ['Công suất chân vịt mũi', num(v.thruster_power_kw, 'kW'), 6],
+        ['Chân vịt đuôi', v.stern_thruster, 6, 'pre'],
+        ['Số máy phụ', num(v.aux_engine_count), 4],
+        ['Công suất máy phụ', num(v.aux_engine_power_kw, 'kW'), 4],
+        ['Hệ điện', v.voltage_system, 4],
+        ['Mô tả máy phụ', v.aux_engine_info, 12, 'pre'],
         ['Nồi hơi', yesNo(v.has_boiler), 4, 'always'],
         ['Lạnh (Refrigeration)', yesNo(v.has_refrigeration), 4, 'always'],
+        ['Scrubber', yesNo(v.has_scrubber), 4, 'always'],
+        ['Mô tả nồi hơi', v.boiler_info, 12, 'pre'],
       ],
     },
     {
@@ -101,6 +158,9 @@ export function vesselSections(v, { linkOwner } = {}) {
         ['Chủ tàu', v.ship_owner_name ? (linkOwner ? linkOwner(v) : v.ship_owner_name) : null, 12],
         ['Quản lý kỹ thuật', v.technical_manager, 6],
         ['Quản lý thương mại', v.commercial_manager, 6],
+        ['Giá trị ước tính', num(v.estimated_value, 'USD'), 6],
+        ['Giá đóng mới', num(v.newbuild_price, 'USD'), 6],
+        ['Quốc tịch thuyền viên trên tàu', v.crew_nationality, 12],
       ],
     },
     { key: 'notes', title: 'Ghi chú', fields: [['Ghi chú', v.notes, 12]] },
@@ -179,18 +239,32 @@ const cleanText = (value) => {
   return trimmed || null
 }
 
-export const VESSEL_TEXT_FIELDS = ['vessel_name', 'vessel_name_prev', 'imo_number', 'call_sign', 'mmsi', 'classification_society', 'engine_type', 'technical_manager', 'commercial_manager', 'notes']
-export const VESSEL_NUMBER_FIELDS = ['gross_tonnage', 'net_tonnage', 'deadweight', 'length_overall', 'engine_power_kw', 'passenger_capacity', 'crew_capacity', 'year_built']
+export const VESSEL_TEXT_FIELDS = [
+  'vessel_name', 'vessel_name_prev', 'imo_number', 'call_sign', 'mmsi', 'official_number', 'inmarsat_number', 'classification_society',
+  'class_number', 'class_notation', 'solas_category', 'trade_area', 'ice_class', 'shipyard', 'hull_number', 'ship_design',
+  'engine_type', 'engine_maker', 'engine_model', 'propulsion_type', 'aux_engine_info', 'voltage_system', 'technical_manager', 'commercial_manager', 'notes',
+  'tank_capacity', 'cargo_gear', 'boiler_info', 'crew_nationality', 'service_note',
+  'grain_capacity', 'ore_capacity', 'reefer_cargo_capacity', 'car_capacity', 'truck_capacity', 'fuel_capacity', 'stern_thruster',
+]
+export const VESSEL_NUMBER_FIELDS = [
+  'gross_tonnage', 'net_tonnage', 'deadweight', 'length_overall', 'breadth', 'depth', 'draft', 'teu', 'service_speed', 'engine_power_kw', 'engine_rpm',
+  'aux_engine_count', 'aux_engine_power_kw', 'thruster_power_kw', 'passenger_capacity', 'crew_capacity', 'year_built', 'estimated_value',
+  'teu_14', 'reefer_capacity', 'liquid_capacity', 'hold_count', 'newbuild_price',
+]
+// Ngày giữ dạng chuỗi 'YYYY-MM-DD' trong form (ô ngày đổi sang dayjs khi hiển thị).
+export const VESSEL_DATE_FIELDS = ['delivery_date', 'last_dry_dock', 'next_dry_dock']
 export const VESSEL_LINK_FIELDS = ['vessel_type_id', 'flag_country_id', 'port_of_registry_id', 'ship_owner_id']
 export const VESSEL_CHOICE_FIELDS = ['status', 'class_status', 'dp_class']
 
 export function vesselToFormValues(vessel) {
-  const values = { status: 'ACTIVE', has_boiler: false, has_refrigeration: false }
+  const values = { status: 'ACTIVE', has_boiler: false, has_refrigeration: false, has_scrubber: false }
   if (!vessel) return values
   for (const key of [...VESSEL_TEXT_FIELDS, ...VESSEL_LINK_FIELDS, ...VESSEL_CHOICE_FIELDS]) values[key] = vessel[key] ?? null
   for (const key of VESSEL_NUMBER_FIELDS) values[key] = filled(vessel[key]) ? Number(vessel[key]) : null
+  for (const key of VESSEL_DATE_FIELDS) values[key] = filled(vessel[key]) ? String(vessel[key]).slice(0, 10) : null
   values.has_boiler = flagToBool(vessel.has_boiler)
   values.has_refrigeration = flagToBool(vessel.has_refrigeration)
+  values.has_scrubber = flagToBool(vessel.has_scrubber)
   return values
 }
 
@@ -198,10 +272,12 @@ export function vesselToPayload(values) {
   const payload = {}
   for (const key of VESSEL_TEXT_FIELDS) payload[key] = cleanText(values[key])
   for (const key of VESSEL_NUMBER_FIELDS) payload[key] = filled(values[key]) ? Number(values[key]) : null
+  for (const key of VESSEL_DATE_FIELDS) payload[key] = filled(values[key]) ? values[key] : null
   for (const key of [...VESSEL_LINK_FIELDS, 'class_status', 'dp_class']) payload[key] = filled(values[key]) ? values[key] : null
   payload.status = values.status || 'ACTIVE'
   payload.has_boiler = flagToNumber(values.has_boiler)
   payload.has_refrigeration = flagToNumber(values.has_refrigeration)
+  payload.has_scrubber = flagToNumber(values.has_scrubber)
   return payload
 }
 
@@ -242,3 +318,6 @@ export function changedKeys(initial, current, toPayload) {
   const after = toPayload(current)
   return Object.keys(after).filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]))
 }
+
+// Nguồn của ảnh tàu, ghi dưới ảnh ở trang chi tiết và form.
+export const photoSourceLabel = (source) => (source === 'vesselfinder' ? 'Nguồn: VesselFinder' : 'Nguồn: văn phòng tải lên')

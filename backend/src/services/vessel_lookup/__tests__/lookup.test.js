@@ -22,7 +22,7 @@ function validImos(count) {
 
 // Pool giả: bảng vessel_lookup và trần chung trong bộ nhớ.
 // Mỗi query chạy đồng bộ trong một lần gọi nên UPDATE giành lượt là nguyên tử, giống một lệnh UPDATE có điều kiện trong Postgres.
-function fakeDb({ cached = {}, vessel = null, gateAge = Infinity } = {}) {
+function fakeDb({ cached = {}, vessel = null, gateAge = Infinity, owners = [] } = {}) {
   const state = { cached: { ...cached }, upserts: [], gateAge, claims: 0, now: 0, lastCall: Number.isFinite(gateAge) ? -gateAge : -Infinity }
   const age = () => state.now - state.lastCall
   return {
@@ -40,6 +40,9 @@ function fakeDb({ cached = {}, vessel = null, gateAge = Infinity } = {}) {
       if (sql.includes('INSERT INTO vessel_lookup')) { state.upserts.push(params); return [[]] }
       if (sql.includes('FROM vessel_type')) return [TYPES]
       if (sql.includes('FROM country')) return [COUNTRIES]
+      if (sql.includes('FROM port')) return [[]]
+      if (sql.includes('FROM ship_owner')) return [owners.filter((row) => [row.company_name, row.company_name_en].some((name) => name && name.trim().toLowerCase() === params[0].toLowerCase()))]
+      if (sql.includes('FROM vessel WHERE deleted_at IS NULL AND imo_number IN')) return [[]]
       if (sql.includes('FROM vessel WHERE')) return [vessel ? [vessel] : []]
       throw new Error(`unexpected sql: ${sql}`)
     },
@@ -85,6 +88,29 @@ describe('Lấy thông tin thông minh', () => {
   it('báo tàu đã có trong Catoro, kể cả đã xoá mềm', async () => {
     const out = await make(provider(() => FOUND)).lookup(fakeDb({ vessel: { id: 4, vessel_name: 'GEIYO K', deleted_at: '2026-01-01' } }), IMO_A, 7)
     expect(out.existing_vessel).toEqual({ id: 4, vessel_name: 'GEIYO K', deleted: true })
+  })
+})
+
+describe('Chủ tàu theo tên của nguồn', () => {
+  const withOwner = (raw) => provider(() => ({ found: true, raw: { name: 'X', ...raw } }))
+  it('trùng đúng một đối tác (hoa thường, tên tiếng Anh): chọn luôn, không còn gợi ý', async () => {
+    const owners = [{ id: 5, company_name: 'Công ty Maersk', company_name_en: 'MAERSK A/S ' }, { id: 6, company_name: 'Khác', company_name_en: null }]
+    const out = await make(withOwner({ owner_name: 'Maersk A/S' })).lookup(fakeDb({ owners }), IMO_A, 1)
+    expect(out.proposal.ship_owner_id).toBe(5)
+    expect(out.extra.ship_owner_name).toBe('Công ty Maersk')
+    expect(out.unmatched).not.toHaveProperty('ship_owner')
+  })
+  it('không trùng hoặc trùng hai đối tác: không chọn, giữ gợi ý tên', async () => {
+    const twin = [{ id: 5, company_name: 'MAERSK A/S' }, { id: 6, company_name: 'X', company_name_en: 'maersk a/s' }]
+    const out = await make(withOwner({ owner_name: 'MAERSK A/S' })).lookup(fakeDb({ owners: twin }), IMO_A, 1)
+    expect(out.proposal).not.toHaveProperty('ship_owner_id')
+    expect(out.unmatched.ship_owner).toBe('MAERSK A/S')
+  })
+  it('phần chính không ghi chủ tàu: lấy chủ tàu hiện tại ở phần chi tiết', async () => {
+    const out = await make(withOwner({ metadata: { shipinfo: { owners: [{ name: 'MGR', role: 1 }, { name: 'MAERSK A/S', role: 0 }] } } })).lookup(fakeDb(), IMO_A, 1)
+    expect(out.unmatched.ship_owner).toBe('MAERSK A/S')
+    const hist = await make(withOwner({ metadata: { shipinfo: { h_owners: [{ dt: 1, role: 0, owner: 'OLD' }, { dt: 9, role: 0, owner: 'NEW' }, { dt: 10, role: 1, owner: 'MGR' }] } } })).lookup(fakeDb(), IMO_B, 1)
+    expect(hist.unmatched.ship_owner).toBe('NEW')
   })
 })
 

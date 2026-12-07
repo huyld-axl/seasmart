@@ -43,6 +43,7 @@ const nullableText = (maxLength) => ({ type: ['string', 'null'], maxLength })
 const nullableNumber = { type: ['number', 'null'], minimum: 0 }
 const nullableCount = { type: ['integer', 'null'], minimum: 0 }
 const flag = { type: 'integer', enum: [0, 1] }
+const nullableDate = { type: ['string', 'null'], format: 'date' }
 const vesselBody = {
   type: 'object',
   properties: {
@@ -51,6 +52,8 @@ const vesselBody = {
     imo_number: { type: ['string', 'null'], pattern: '^(\\d{7})?$' },
     call_sign: nullableText(10),
     mmsi: { type: ['string', 'null'], pattern: '^(\\d{9})?$' },
+    official_number: nullableText(30),
+    inmarsat_number: nullableText(30),
     vessel_type_id: nullableInt,
     flag_country_id: nullableInt,
     year_built: { type: ['integer', 'null'], minimum: 1900, maximum: 2100 },
@@ -58,20 +61,64 @@ const vesselBody = {
     classification_society: nullableText(50),
     status: { type: 'string', enum: VESSEL_STATUSES },
     class_status: { type: ['string', 'null'], enum: ['IN_CLASS', 'SUSPENDED', 'WITHDRAWN', 'UNCLASSED', null] },
+    class_number: nullableText(50),
+    class_notation: nullableText(200),
+    solas_category: nullableText(50),
+    trade_area: nullableText(100),
+    ice_class: nullableText(30),
+    shipyard: nullableText(200),
+    hull_number: nullableText(30),
+    ship_design: nullableText(100),
+    delivery_date: nullableDate,
+    last_dry_dock: nullableDate,
+    next_dry_dock: nullableDate,
     gross_tonnage: nullableNumber,
     net_tonnage: nullableNumber,
     deadweight: nullableNumber,
     length_overall: nullableNumber,
+    breadth: nullableNumber,
+    depth: nullableNumber,
+    draft: nullableNumber,
+    teu: nullableCount,
+    teu_14: nullableCount,
+    reefer_capacity: nullableCount,
+    liquid_capacity: nullableNumber,
+    hold_count: nullableCount,
+    tank_capacity: nullableText(500),
+    cargo_gear: nullableText(500),
+    grain_capacity: nullableText(100),
+    ore_capacity: nullableText(100),
+    reefer_cargo_capacity: nullableText(100),
+    car_capacity: nullableText(100),
+    truck_capacity: nullableText(100),
+    fuel_capacity: nullableText(300),
+    stern_thruster: nullableText(200),
+    service_speed: nullableNumber,
     passenger_capacity: nullableCount,
     crew_capacity: nullableCount,
     engine_power_kw: nullableNumber,
     engine_type: nullableText(100),
+    engine_maker: nullableText(100),
+    engine_model: nullableText(100),
+    engine_rpm: nullableCount,
+    propulsion_type: nullableText(300),
+    aux_engine_count: nullableCount,
+    aux_engine_power_kw: nullableNumber,
+    aux_engine_info: nullableText(500),
+    thruster_power_kw: nullableNumber,
+    voltage_system: nullableText(50),
     dp_class: { type: ['string', 'null'], enum: ['NONE', 'DP1', 'DP2', 'DP3', null] },
     has_boiler: flag,
     has_refrigeration: flag,
+    has_scrubber: flag,
+    boiler_info: nullableText(500),
     ship_owner_id: nullableInt,
     technical_manager: nullableText(200),
     commercial_manager: nullableText(200),
+    estimated_value: nullableNumber,
+    newbuild_price: nullableNumber,
+    crew_nationality: nullableText(300),
+    service_note: nullableText(200),
     notes: nullableText(500),
   },
 }
@@ -140,6 +187,23 @@ async function fleetRoutes(fastify) {
       extra: (app, { read, idParams: params }) => {
         // Danh mục tàu thế giới (ship_catalog), tách khỏi bảng vessel. Tàu đã có trong Catoro không nằm trong kết quả.
         app.get('/catalog', { ...read, schema: { querystring: catalogQuery } }, async (request) => shipCatalogService.search(pool, request.query))
+        // Thẻ Thông tin nguồn ngoài của trang chi tiết tàu (chỉ đọc bản tra IMO đã lưu, không gọi nguồn ngoài).
+        app.get('/:id/source', { ...read, schema: { params } }, async (request) => fleetService.getVesselSource(pool, request.params.id))
+        // Ảnh tàu: GET trả ảnh, POST (multipart, field "file") thay ảnh, POST /from-source lưu ảnh của lần tra IMO gần nhất, DELETE gỡ ảnh.
+        const writeVessel = { onRequest: [app.authenticate, app.can('vessel.update')] }
+        app.get('/:id/photo', { ...read, schema: { params, querystring: { type: 'object', properties: { size: { type: 'string', enum: ['thumb', 'full'], default: 'full' } } } } }, async (request, reply) => {
+          const photo = await fleetService.getVesselPhoto(pool, request.params.id, request.query.size)
+          reply.header('Content-Type', photo.mime)
+          reply.header('Cache-Control', 'private, no-cache')
+          return reply.send(photo.stream)
+        })
+        app.post('/:id/photo', { ...writeVessel, schema: { params } }, async (request) => {
+          const file = await request.file({ limits: { fileSize: 5 * 1024 * 1024, files: 1 } })
+          if (!file) throw { statusCode: 400, message: 'Chưa chọn ảnh tàu' }
+          return fleetService.saveVesselPhoto(pool, request.params.id, file)
+        })
+        app.post('/:id/photo/from-source', { ...writeVessel, schema: { params } }, async (request) => fleetService.saveVesselPhotoFromSource(pool, request.params.id))
+        app.delete('/:id/photo', { ...writeVessel, schema: { params } }, async (request) => fleetService.removeVesselPhoto(pool, request.params.id))
         // Lấy thông tin thông minh: tra IMO ở nguồn ngoài, trả bản đề xuất (không ghi vào vessel). Thêm tàu (create) hoặc sửa tàu (update) đều dùng.
         app.get('/lookup-status', { ...read }, async () => ({
           enabled: vesselLookup.enabled(),
@@ -155,7 +219,7 @@ async function fleetRoutes(fastify) {
             return reply.code(429).send({ error: `Tra quá nhiều lần. Thử lại sau ${limit.retryAfter} giây.`, retry_after: limit.retryAfter })
           }
           try {
-            return await vesselLookup.lookup(pool, request.params.imo, request.user.id)
+            return await vesselLookup.lookup(pool, request.params.imo, request.user.id, request.log)
           } catch (error) {
             // Bộ xử lý lỗi chung che mọi 5xx thành 500 và bỏ trường phụ. Lỗi của nguồn ngoài (502) và trần chung (429) cần trả đúng mã kèm retry_after để giao diện báo và đếm ngược.
             if (error.statusCode === 502 || error.statusCode === 429) {

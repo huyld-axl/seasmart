@@ -1104,10 +1104,11 @@ export default function DesignSystemPage() {
 
       <Section id="logo-cong-ty" title="Ô logo công ty">
         <div className="dsp-stack">
-          <p className="dsp-note">Kéo thả hoặc bấm chọn một ảnh logo JPG / PNG, tối đa 2 MB. Logo chỉ tải lên khi bấm lưu form.</p>
+          <p className="dsp-note">Kéo thả hoặc bấm chọn một ảnh logo JPG / PNG, tối đa 2 MB. Logo chỉ tải lên khi bấm lưu form. Ảnh tàu dùng cùng ô, khung ngang (<code>wide</code>).</p>
           <div className="ds-toggle-grid">
             <Demo label="Chưa có logo"><LogoField onPick={() => {}} /></Demo>
             <Demo label="Lỗi"><LogoField error="Logo lớn hơn 2 MB, chọn ảnh nhỏ hơn" onPick={() => {}} /></Demo>
+            <Demo label="Ảnh tàu (khung ngang)"><LogoField wide noun="ảnh tàu" hint="JPG, PNG hoặc WebP, tối đa 5 MB." accept="image/jpeg,image/png,image/webp" onPick={() => {}} /></Demo>
           </div>
         </div>
       </Section>

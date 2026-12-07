@@ -1,6 +1,6 @@
 import { keyHeader } from '../lib/idempotency'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { shipOwnerLogoApi } from '../api/fleetApi'
+import { shipOwnerLogoApi, vesselPhotoApi } from '../api/fleetApi'
 
 // Tàu và đối tác (ship owner): đọc, ghi, xoá mềm. Mọi thay đổi làm mới danh sách và lookup.
 export function useFleetList(key, resourceApi, params, options = {}) {
@@ -47,6 +47,19 @@ export function readAsDataUrl(blob) {
 }
 
 // Logo đối tác dạng data URL (ảnh cần token nên không gắn thẳng vào <img src>). Trả undefined khi chưa có logo.
+// Ảnh tàu đã lưu (data URL), đổi khi photo_updated_at đổi.
+export function useVesselPhoto(vessel, size = 'full') {
+  const { data } = useQuery({
+    queryKey: ['fleet', 'vessel-photo', vessel?.id, vessel?.photo_updated_at, size],
+    queryFn: () => vesselPhotoApi.get(vessel.id, size).then(readAsDataUrl),
+    enabled: !!vessel?.id && !!vessel?.has_photo,
+    staleTime: Infinity,
+    gcTime: 30 * 60 * 1000,
+    retry: false,
+  })
+  return vessel?.has_photo ? data : undefined
+}
+
 export function usePartnerLogo(owner, size = 'full') {
   const { data } = useQuery({
     queryKey: ['fleet', 'logo', owner?.id, owner?.logo_updated_at, size],

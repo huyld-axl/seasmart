@@ -36,7 +36,7 @@ export function Panel({ section, half = false }) {
       </div>
       {section.content ? <div className="sf-panel__body">{section.content}</div> : null}
       {section.items ? (
-        section.items.length ? <InfoList items={section.items} /> : <p className="sf-ro__empty sf-panel__none">{section.itemsEmpty}</p>
+        section.items.length ? <InfoList items={section.items} keepEmpty={section.keepEmpty} /> : <p className="sf-ro__empty sf-panel__none">{section.itemsEmpty}</p>
       ) : null}
       {tableFields.length ? <InfoTable fields={tableFields} pairs={half ? 1 : 2} /> : null}
       {section.footnote ? <p className="sf-ro__empty sf-panel__none">{section.footnote}</p> : null}

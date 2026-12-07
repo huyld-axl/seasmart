@@ -8,16 +8,22 @@ const { withTransaction } = require('../utils/transaction')
 const fileStore = require('../utils/file_store')
 const tree = require('../utils/readable_tree')
 const fileLayout = require('./file_layout.service')
+const { sourceInfo, withCatoroLinks } = require('./vessel_lookup/source_info')
 
 const MAX_LIST_LIMIT = 100
 
 // Cột được phép ghi cho từng bảng (pickAllowed)
 const VESSEL_COLUMNS = [
-  'vessel_name', 'vessel_name_prev', 'imo_number', 'call_sign', 'mmsi',
+  'vessel_name', 'vessel_name_prev', 'imo_number', 'call_sign', 'mmsi', 'official_number', 'inmarsat_number',
   'vessel_type_id', 'flag_country_id', 'year_built', 'port_of_registry_id', 'classification_society', 'status', 'class_status',
-  'gross_tonnage', 'net_tonnage', 'deadweight', 'length_overall', 'passenger_capacity', 'crew_capacity',
-  'engine_power_kw', 'engine_type', 'dp_class', 'has_boiler', 'has_refrigeration',
-  'ship_owner_id', 'technical_manager', 'commercial_manager', 'notes',
+  'class_number', 'class_notation', 'solas_category', 'trade_area', 'ice_class',
+  'shipyard', 'hull_number', 'ship_design', 'delivery_date', 'last_dry_dock', 'next_dry_dock',
+  'gross_tonnage', 'net_tonnage', 'deadweight', 'length_overall', 'breadth', 'depth', 'draft', 'service_speed', 'passenger_capacity', 'crew_capacity',
+  'teu', 'teu_14', 'reefer_capacity', 'liquid_capacity', 'hold_count', 'tank_capacity', 'cargo_gear',
+  'grain_capacity', 'ore_capacity', 'reefer_cargo_capacity', 'car_capacity', 'truck_capacity', 'fuel_capacity', 'stern_thruster',
+  'engine_power_kw', 'engine_type', 'engine_maker', 'engine_model', 'engine_rpm', 'propulsion_type',
+  'aux_engine_count', 'aux_engine_power_kw', 'aux_engine_info', 'thruster_power_kw', 'voltage_system', 'dp_class', 'has_boiler', 'has_refrigeration', 'has_scrubber', 'boiler_info',
+  'ship_owner_id', 'technical_manager', 'commercial_manager', 'estimated_value', 'newbuild_price', 'crew_nationality', 'service_note', 'notes',
 ]
 const OWNER_COLUMNS = [
   'company_name', 'company_name_en', 'country_id', 'tax_id', 'address', 'phone', 'zalo', 'fax', 'email', 'website',
@@ -29,6 +35,12 @@ const LOGO_MAX_BYTES = 2 * 1024 * 1024
 const ensureLogoThumb = (logoRef) => fileStore.derived(logoRef, '-thumb.webp', (buffer) =>
   sharp(buffer).rotate().resize(96, 96, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer())
 const VESSEL_STATUSES = ['ACTIVE', 'LAID_UP', 'UNDER_CONSTRUCTION', 'SCRAPPED']
+// Ảnh tàu: JPG / PNG / WebP tối đa 5 MB. Ảnh nhỏ (đầu trang, form) tạo lúc cần như logo.
+const PHOTO_MAX_BYTES = 5 * 1024 * 1024
+const ensurePhotoThumb = (ref) => fileStore.derived(ref, '-thumb.webp', (buffer) =>
+  sharp(buffer).rotate().resize(480, 320, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer())
+// Chỉ tải ảnh từ máy chủ ảnh của nguồn tra IMO (không cho backend gọi tới địa chỉ tuỳ ý).
+const PHOTO_SOURCE_HOSTS = ['static.vesselfinder.net']
 
 function pickAllowed(data, allowed) {
   return Object.fromEntries(
@@ -85,13 +97,19 @@ async function duplicateGuard(promise, message) {
   }
 }
 
-const VESSEL_SELECT = `SELECT v.id, v.version, v.vessel_name, v.vessel_name_prev, v.imo_number, v.call_sign, v.mmsi,
+const VESSEL_SELECT = `SELECT v.id, v.version, v.vessel_name, v.vessel_name_prev, v.imo_number, v.call_sign, v.mmsi, v.official_number, v.inmarsat_number,
     v.vessel_type_id, vt.name_vi AS vessel_type_name, v.flag_country_id, COALESCE(c.name_vi, c.name_en) AS flag_name, c.code AS flag_code, c.flag_emoji AS flag_emoji,
     v.year_built, v.port_of_registry_id, p.name AS port_of_registry_name, v.classification_society, v.status, v.class_status,
-    v.gross_tonnage, v.net_tonnage, v.deadweight, v.length_overall, v.passenger_capacity, v.crew_capacity,
-    v.engine_power_kw, v.engine_type, v.dp_class, v.has_boiler, v.has_refrigeration,
+    v.class_number, v.class_notation, v.solas_category, v.trade_area, v.ice_class,
+    v.shipyard, v.hull_number, v.ship_design, v.delivery_date, v.last_dry_dock, v.next_dry_dock,
+    v.gross_tonnage, v.net_tonnage, v.deadweight, v.length_overall, v.breadth, v.depth, v.draft, v.service_speed, v.passenger_capacity, v.crew_capacity,
+    v.teu, v.teu_14, v.reefer_capacity, v.liquid_capacity, v.hold_count, v.tank_capacity, v.cargo_gear,
+    v.grain_capacity, v.ore_capacity, v.reefer_cargo_capacity, v.car_capacity, v.truck_capacity, v.fuel_capacity, v.stern_thruster,
+    v.engine_power_kw, v.engine_type, v.engine_maker, v.engine_model, v.engine_rpm, v.propulsion_type,
+    v.aux_engine_count, v.aux_engine_power_kw, v.aux_engine_info, v.thruster_power_kw, v.voltage_system, v.dp_class, v.has_boiler, v.has_refrigeration, v.has_scrubber, v.boiler_info,
     v.ship_owner_id, o.company_name AS ship_owner_name,
-    v.technical_manager, v.commercial_manager, v.notes, v.updated_at,
+    v.technical_manager, v.commercial_manager, v.estimated_value, v.newbuild_price, v.crew_nationality, v.service_note, v.notes, v.updated_at,
+    (v.photo_path IS NOT NULL) AS has_photo, v.photo_source, v.photo_updated_at,
     (SELECT COUNT(*) FROM seafarer_voyage sv WHERE sv.vessel_id = v.id AND sv.leave_date IS NULL AND sv.deleted_at IS NULL) AS crew_on_board
   FROM vessel v
   LEFT JOIN vessel_type vt ON vt.id = v.vessel_type_id
@@ -114,6 +132,34 @@ function sniffLogo(buffer) {
   if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'image/jpeg'
   if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) return 'image/png'
   return null
+}
+
+function sniffPhoto(buffer) {
+  if (buffer.length > 12 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP') return 'image/webp'
+  return sniffLogo(buffer)
+}
+const PHOTO_EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' }
+
+// Tải ảnh từ link ảnh của nguồn tra IMO: chỉ https tới host cho phép, không theo chuyển hướng, tối đa PHOTO_MAX_BYTES.
+async function downloadSourcePhoto(url, fetchImpl = fetch) {
+  let target
+  try {
+    target = new URL(url)
+  } catch {
+    throw { statusCode: 400, message: 'Link ảnh của nguồn ngoài không hợp lệ' }
+  }
+  if (target.protocol !== 'https:' || !PHOTO_SOURCE_HOSTS.includes(target.hostname)) throw { statusCode: 400, message: 'Không tải ảnh từ địa chỉ này' }
+  let response
+  try {
+    response = await fetchImpl(target.href, { redirect: 'error', signal: AbortSignal.timeout(20000) })
+  } catch {
+    throw { statusCode: 502, message: 'Không tải được ảnh từ nguồn ngoài. Kiểm tra kết nối mạng rồi thử lại.' }
+  }
+  if (!response.ok) throw { statusCode: 502, message: 'Nguồn ngoài không còn ảnh này' }
+  if (Number(response.headers.get('content-length')) > PHOTO_MAX_BYTES) throw { statusCode: 413, message: 'Ảnh của nguồn ngoài lớn hơn 5 MB' }
+  const buffer = Buffer.from(await response.arrayBuffer())
+  if (buffer.length > PHOTO_MAX_BYTES) throw { statusCode: 413, message: 'Ảnh của nguồn ngoài lớn hơn 5 MB' }
+  return buffer
 }
 
 const fleetService = {
@@ -150,6 +196,21 @@ const fleetService = {
     return row
   },
 
+  // Thẻ Thông tin nguồn ngoài: lần tra IMO gần nhất có kết quả của tàu này (mọi nguồn), đã gọn bằng sourceInfo.
+  // Tàu chị em đã có trong Catoro kèm vessel_id; mã cờ trong lịch sử cờ kèm tên nước.
+  async getVesselSource(pool, id) {
+    const vessel = await this.getVessel(pool, id)
+    if (!vessel.imo_number) return { imo_number: null, found: false }
+    const [[row]] = await pool.query(
+      `SELECT provider, raw, to_char(fetched_at, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS fetched_at FROM vessel_lookup
+       WHERE imo_number = ? AND status = 'FOUND' AND raw IS NOT NULL ORDER BY fetched_at DESC LIMIT 1`,
+      [vessel.imo_number]
+    )
+    if (!row) return { imo_number: vessel.imo_number, found: false }
+    const info = await withCatoroLinks(pool, sourceInfo(row.raw))
+    return { imo_number: vessel.imo_number, found: true, provider: row.provider, fetched_at: row.fetched_at, ...info }
+  },
+
   async getVesselDetail(pool, id) {
     const vessel = await this.getVessel(pool, id)
     return { ...vessel, usage: await this.vesselUsage(pool, id) }
@@ -183,6 +244,8 @@ const fleetService = {
         conn.query(`UPDATE vessel SET ${cols.map((c) => `"${c}" = ?`).join(',')} WHERE id = ? AND deleted_at IS NULL`, [...Object.values(data), id]),
         'IMO này đã có trong danh mục'
       )
+      // Đổi tên / IMO thì thư mục ảnh tàu trong thư mục hồ sơ đổi theo.
+      if ('vessel_name' in data || 'imo_number' in data) await fileLayout.enqueue(conn, 'vessel', id)
     })
     return this.getVessel(pool, id)
   },
@@ -453,6 +516,50 @@ const fleetService = {
     return { stream: await fileStore.stream(row.logo_path, pool), mime: row.logo_mime }
   },
 
+  // Ảnh tàu. source: 'upload' | 'vesselfinder'. Ảnh cũ ra thùng rác (không xoá ngay).
+  async storeVesselPhoto(pool, id, buffer, source) {
+    if (buffer.length > PHOTO_MAX_BYTES) throw { statusCode: 413, message: 'Ảnh tàu lớn hơn 5 MB, chọn ảnh nhỏ hơn' }
+    const mime = sniffPhoto(buffer)
+    if (!mime) throw { statusCode: 400, message: 'Chỉ nhận ảnh tàu JPG, PNG hoặc WebP' }
+    const [[row]] = await pool.query('SELECT id, vessel_name, imo_number, photo_path FROM vessel WHERE id = ? AND deleted_at IS NULL', [id])
+    if (!row) throw { statusCode: 404, message: 'Không tìm thấy tàu' }
+    if (row.photo_path) await trashFiles(row.photo_path, 'Thay ảnh tàu', pool)
+    const ext = PHOTO_EXT[mime]
+    const ref = await fileStore.put(buffer, { tree: tree.vesselPhotoPath(row, ext), kind: 'vessel-photo', ext }, pool)
+    await ensurePhotoThumb(ref).catch(() => {})
+    await pool.query('UPDATE vessel SET photo_path = ?, photo_mime = ?, photo_source = ?, photo_updated_at = NOW() WHERE id = ?', [ref, mime, source, id])
+    return this.getVessel(pool, id)
+  },
+
+  async saveVesselPhoto(pool, id, file) {
+    const buffer = await file.toBuffer()
+    if (file.file?.truncated) throw { statusCode: 413, message: 'Ảnh tàu lớn hơn 5 MB, chọn ảnh nhỏ hơn' }
+    return this.storeVesselPhoto(pool, id, buffer, 'upload')
+  },
+
+  // Lưu ảnh của lần tra IMO gần nhất làm ảnh tàu (backend tự tải ảnh về kho tệp).
+  async saveVesselPhotoFromSource(pool, id, fetchImpl) {
+    const source = await this.getVesselSource(pool, id)
+    if (!source.found || !source.photo?.url) throw { statusCode: 404, message: 'Nguồn ngoài không có ảnh của tàu này. Tra lại bằng Lấy thông minh rồi thử lại.' }
+    const buffer = await downloadSourcePhoto(source.photo.url, fetchImpl)
+    return this.storeVesselPhoto(pool, id, buffer, 'vesselfinder')
+  },
+
+  async getVesselPhoto(pool, id, size = 'full') {
+    const [[row]] = await pool.query('SELECT photo_path, photo_mime FROM vessel WHERE id = ? AND deleted_at IS NULL', [id])
+    if (!row?.photo_path || !(await fileStore.exists(row.photo_path, pool))) throw { statusCode: 404, message: 'Tàu chưa có ảnh' }
+    if (size === 'thumb') return { stream: await fileStore.stream(await ensurePhotoThumb(row.photo_path), pool), mime: 'image/webp' }
+    return { stream: await fileStore.stream(row.photo_path, pool), mime: row.photo_mime }
+  },
+
+  async removeVesselPhoto(pool, id) {
+    const [[row]] = await pool.query('SELECT photo_path FROM vessel WHERE id = ? AND deleted_at IS NULL', [id])
+    if (!row) throw { statusCode: 404, message: 'Không tìm thấy tàu' }
+    await pool.query('UPDATE vessel SET photo_path = NULL, photo_mime = NULL, photo_source = NULL, photo_updated_at = NOW() WHERE id = ?', [id])
+    if (row.photo_path) await trashFiles(row.photo_path, 'Gỡ ảnh tàu', pool)
+    return this.getVessel(pool, id)
+  },
+
   async removeOwnerLogo(pool, id) {
     const [[row]] = await pool.query('SELECT logo_path FROM ship_owner WHERE id = ? AND deleted_at IS NULL', [id])
     if (!row) throw { statusCode: 404, message: 'Không tìm thấy đối tác' }
@@ -462,4 +569,4 @@ const fleetService = {
   },
 }
 
-module.exports = { fleetService, pickAllowed, paging, VESSEL_COLUMNS, OWNER_COLUMNS, VESSEL_STATUSES }
+module.exports = { fleetService, pickAllowed, paging, downloadSourcePhoto, VESSEL_COLUMNS, OWNER_COLUMNS, VESSEL_STATUSES }

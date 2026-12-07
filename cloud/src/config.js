@@ -71,6 +71,8 @@ module.exports = {
   adminEmail: (process.env.CLOUD_ADMIN_EMAIL || (process.env.CLOUD_ADMIN_EMAILS || '').split(',')[0] || '').trim().toLowerCase(),
   // Khu nội bộ: trang quản trị, đăng nhập quản trị, design system. nginx giữ nguyên tiền tố khi chuyển vào (khác /account).
   internalBase: (process.env.CLOUD_INTERNAL_PATH || '/internal').replace(/\/+$/, ''),
+  // Thư báo có khách để lại thông tin ở form liên hệ của LDP. Trống thì gửi cho adminEmail; cả hai trống thì không gửi.
+  leadEmail: (process.env.CLOUD_LEAD_EMAIL || '').trim(),
   // Khoá AES-256-GCM mã hoá bí mật TOTP của admin (32 byte, base64).
   adminTotpKey: adminTotpKey(),
 }

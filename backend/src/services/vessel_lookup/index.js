@@ -3,6 +3,8 @@ const { isValidImo } = require('../../utils/imo')
 const { createLegacyProxy } = require('./legacy_proxy')
 const { mapProposal } = require('./map')
 const { loadRefs } = require('./refs')
+const { unhandled } = require('./coverage')
+const { sourceInfo, withCatoroLinks } = require('./source_info')
 
 // Mỗi nguồn xuất { name, fetchByImo(imo) }. Thêm nguồn mới = thêm một dòng ở đây.
 const PROVIDERS = {
@@ -60,7 +62,8 @@ function createVesselLookup({ provider, cooldownSeconds, globalCooldownSeconds =
     enabled: () => !!provider,
     waitSeconds,
 
-    async lookup(db, imo, userId) {
+    // log: logger của request (tuỳ chọn), để cảnh báo khi nguồn trả trường Catoro chưa đọc.
+    async lookup(db, imo, userId, log) {
       if (!provider) throw { statusCode: 503, message: 'Chưa cấu hình Lấy thông tin thông minh' }
       if (!isValidImo(imo)) throw { statusCode: 400, message: 'IMO sai số kiểm tra' }
 
@@ -97,6 +100,9 @@ function createVesselLookup({ provider, cooldownSeconds, globalCooldownSeconds =
         }
         status = result.found ? 'FOUND' : 'NOT_FOUND'
         raw = result.found ? result.raw : null
+        // Nguồn trả thêm trường có dữ liệu mà Catoro chưa đọc: ghi cảnh báo để biết mà bổ sung (bản thô vẫn lưu đủ bên dưới).
+        const gaps = raw ? unhandled(raw) : []
+        if (gaps.length) log?.warn?.({ imo, fields: gaps.map((field) => field.path) }, 'Lấy thông minh: nguồn trả trường Catoro chưa đọc')
         fetchedAt = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
         imoWait = cooldownSeconds
         gateWait = globalCooldownSeconds
@@ -112,7 +118,22 @@ function createVesselLookup({ provider, cooldownSeconds, globalCooldownSeconds =
       const [[existing]] = await db.query('SELECT id, vessel_name, deleted_at FROM vessel WHERE imo_number = ? LIMIT 1', [imo])
       const found = status === 'FOUND'
       const mapped = found ? mapProposal(raw, await loadRefs(db)) : { proposal: {}, unmatched: {}, extra: {} }
+      // Các mục chỉ xem (tàu chị em, lịch sử, giữ tàu, hồ sơ đăng kiểm…): form hiện ngay sau khi lấy, không lưu vào tàu.
+      const source = found ? await withCatoroLinks(db, sourceInfo(raw)) : null
       if (found && !mapped.proposal.imo_number) mapped.proposal.imo_number = imo
+      // Chủ tàu là đối tác của Catoro: tên nguồn trùng đúng một đối tác (không phân biệt hoa thường, tên hoặc tên tiếng Anh) thì chọn luôn.
+      if (found && mapped.unmatched.ship_owner) {
+        const [owners] = await db.query(
+          `SELECT id, company_name FROM ship_owner WHERE deleted_at IS NULL
+           AND (LOWER(TRIM(company_name)) = LOWER(?) OR LOWER(TRIM(company_name_en)) = LOWER(?)) LIMIT 2`,
+          [mapped.unmatched.ship_owner, mapped.unmatched.ship_owner]
+        )
+        if (owners.length === 1) {
+          mapped.proposal.ship_owner_id = owners[0].id
+          mapped.extra.ship_owner_name = owners[0].company_name
+          delete mapped.unmatched.ship_owner
+        }
+      }
       return {
         imo_number: imo,
         found,
@@ -122,6 +143,9 @@ function createVesselLookup({ provider, cooldownSeconds, globalCooldownSeconds =
         gate_wait: gateWait,
         retry_after: Math.max(imoWait, gateWait),
         existing_vessel: existing ? { id: existing.id, vessel_name: existing.vessel_name, deleted: !!existing.deleted_at } : null,
+        // Ảnh tàu của nguồn: form xem trước và lưu về kho tệp khi bấm lưu tàu.
+        photo_url: source?.photo?.url || null,
+        source,
         ...mapped,
       }
     },

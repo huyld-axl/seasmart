@@ -21,6 +21,17 @@ describe('fillBlanks', () => {
     expect(patch).not.toHaveProperty('has_boiler')
     expect(patch).not.toHaveProperty('imo_number')
   })
+  it('điền đủ mọi trường mới của nguồn (ngày, kích thước, máy, đóng tàu…)', () => {
+    const full = { net_tonnage: 92, length_overall: 41.1, breadth: 8.4, depth: 4.2, draft: 1.86, shipyard: 'Palmer Johnson', hull_number: '247', delivery_date: '2007-07-25',
+      last_dry_dock: '2022-07-25', next_dry_dock: '2027-07-24', engine_maker: 'Detroit Diesel', engine_model: '16V4000M90', engine_rpm: 2100, propulsion_type: '2 FIXED PITCH',
+      thruster_power_kw: 75, aux_engine_info: 'John Deere', teu: 18340, service_speed: 22, ice_class: '1A', ship_design: 'Triple-E', official_number: '739305', port_of_registry_id: 3, vessel_name_prev: 'SEA DRAGON', estimated_value: 1000 }
+    expect(fillBlanks({}, full)).toEqual(full)
+  })
+  it('trạng thái và cờ có/không: điền khi người dùng chưa chạm, đổi 0/1 thành true/false', () => {
+    const defaults = { status: 'ACTIVE', has_boiler: false, has_refrigeration: false }
+    expect(fillBlanks(defaults, { status: 'SCRAPPED', has_boiler: 1, has_refrigeration: 0, has_scrubber: 1 }, ['status', 'has_boiler', 'has_refrigeration', 'has_scrubber'])).toEqual({ status: 'SCRAPPED', has_boiler: true, has_scrubber: true })
+    expect(fillBlanks(defaults, { status: 'SCRAPPED', has_boiler: 1 }, ['has_refrigeration'])).toEqual({})
+  })
   it('số 0 là giá trị đã có, không bị ghi đè', () => {
     expect(fillBlanks({ deadweight: 0 }, { deadweight: 56000 })).toEqual({})
   })
@@ -39,6 +50,10 @@ describe('compareRows', () => {
     const rows = compareRows({ year_built: '2014', vessel_type_id: 2 }, { year_built: 2014, vessel_type_id: 1 }, { display: (key, value) => (key === 'vessel_type_id' ? `Loại ${value}` : value) })
     expect(rows).toEqual([expect.objectContaining({ key: 'vessel_type_id', current: 'Loại 2', next: 'Loại 1', on: false })])
   })
+  it('sửa tàu: so sánh cả cờ có/không và trạng thái', () => {
+    const rows = compareRows({ status: 'ACTIVE', has_boiler: false, has_refrigeration: true }, { status: 'ACTIVE', has_boiler: 1, has_refrigeration: 1 })
+    expect(rows).toEqual([expect.objectContaining({ key: 'has_boiler', current: false, next: true, value: true, on: false })])
+  })
   it('không có gì mới thì mảng rỗng', () => {
     expect(compareRows({ vessel_name: 'GEIYO K' }, { vessel_name: 'GEIYO K' })).toEqual([])
   })
@@ -47,8 +62,10 @@ describe('compareRows', () => {
 describe('unmatchedHints', () => {
   it('chỉ gợi ý khi ô khoá ngoại còn trống', () => {
     const unmatched = { vessel_type: 'Limestone Carrier', flag: 'Atlantis', ship_owner: 'Sunrise Shipping Co.' }
-    expect(unmatchedHints(unmatched, {})).toEqual({ vessel_type: 'Limestone Carrier', flag: 'Atlantis', ship_owner: 'Sunrise Shipping Co.' })
-    expect(unmatchedHints(unmatched, { vessel_type_id: 3, ship_owner_id: 5 })).toEqual({ vessel_type: null, flag: 'Atlantis', ship_owner: null })
+    expect(unmatchedHints(unmatched, {})).toEqual({ vessel_type: 'Limestone Carrier', flag: 'Atlantis', port_of_registry: null, ship_owner: 'Sunrise Shipping Co.' })
+    expect(unmatchedHints(unmatched, { vessel_type_id: 3, ship_owner_id: 5 })).toEqual({ vessel_type: null, flag: 'Atlantis', port_of_registry: null, ship_owner: null })
+    expect(unmatchedHints({ port_of_registry: 'Douglas' }, {}).port_of_registry).toBe('Douglas')
+    expect(unmatchedHints({ port_of_registry: 'Douglas' }, { port_of_registry_id: 2 }).port_of_registry).toBeNull()
   })
 })
 
@@ -103,6 +120,10 @@ describe('seedNotices', () => {
     const notices = seedNotices(seed)
     expect(notices.map((notice) => notice.key)).toEqual(['catalog', 'smart'])
     expect(notices[1]).toMatchObject({ tone: 'warning', title: 'Nguồn bên ngoài không có tàu IMO 9100009' })
+  })
+  it('ghi đúng nơi mở form (tàu chị em)', () => {
+    const seed = seedFromIncoming({}, { prefill: { vessel_name: 'MARY MAERSK', imo_number: '9619921' }, unmatched: {}, smart: null, origin: 'danh sách tàu chị em của X' })
+    expect(seedNotices(seed)[0].title).toBe('Đã điền 2 trường từ danh sách tàu chị em của X')
   })
   it('không có gì thì không có thông báo', () => {
     expect(seedNotices(seedFromIncoming({}, null))).toEqual([])

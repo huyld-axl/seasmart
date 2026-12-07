@@ -640,7 +640,13 @@
 .ds-logo__text { display: grid; flex: 1; gap: 2px; min-width: 200px; font-size: 13px; color: var(--muted); }
 .ds-logo__text b { color: var(--foreground); font-weight: 600; }
 .ds-logo__error { color: var(--danger, #c0392b); }
-.ds-logo__actions { display: flex; gap: 8px; }
+.ds-logo__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Ảnh chụp ngang (ảnh tàu): khung rộng, ảnh phủ kín khung. */
+.ds-logo--wide .ds-logo__frame { width: 168px; height: 104px; }
+.ds-logo--wide .ds-logo__frame img { object-fit: cover; }
+@media (max-width: 639px) {
+  .ds-logo--wide .ds-logo__frame { width: 100%; height: auto; aspect-ratio: 16 / 10; }
+}
 
 .ds-copy { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex-shrink: 0; margin-left: 4px; padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-sm, 4px); background: var(--surface); color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; vertical-align: middle; }
 .ds-copy:hover { background: var(--secondary); color: var(--foreground); }

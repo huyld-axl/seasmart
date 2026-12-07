@@ -168,6 +168,21 @@ function vesselErrors(data, year = new Date().getFullYear()) {
     positive('engine_power_kw', 'Công suất máy', 500000),
     maxCheck(data.passenger_capacity, 20000, 'Sức chứa hành khách không quá 20,000'),
     maxCheck(data.crew_capacity, 10000, 'Định biên thuyền viên không quá 10,000'),
+    positive('breadth', 'Chiều rộng', 200, false),
+    positive('depth', 'Chiều cao mạn', 200, false),
+    positive('draft', 'Mớn nước', 100, false),
+    maxCheck(data.teu, 30000, 'Sức chở container không quá 30,000 TEU'),
+    positive('service_speed', 'Tốc độ', 60),
+    maxCheck(data.teu_14, 30000, 'TEU ở 14 tấn không quá 30,000'),
+    maxCheck(data.reefer_capacity, 30000, 'Chỗ container lạnh không quá 30,000'),
+    positive('liquid_capacity', 'Sức chở hàng lỏng', 5000000),
+    maxCheck(data.hold_count, 100, 'Số hầm hàng không quá 100'),
+    positive('newbuild_price', 'Giá đóng mới', 1000000000000),
+    maxCheck(data.engine_rpm, 30000, 'Vòng quay máy chính không quá 30,000'),
+    maxCheck(data.aux_engine_count, 50, 'Số máy phụ không quá 50'),
+    positive('aux_engine_power_kw', 'Công suất máy phụ', 500000),
+    positive('thruster_power_kw', 'Công suất chân vịt mũi', 100000),
+    positive('estimated_value', 'Giá trị ước tính', 1000000000000),
   ]
   if (Number(data.net_tonnage) > 0 && Number(data.gross_tonnage) > 0 && Number(data.net_tonnage) > Number(data.gross_tonnage)) errors.push('NT không được lớn hơn GRT')
   return errors.filter(Boolean)

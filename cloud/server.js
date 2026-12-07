@@ -4,7 +4,9 @@ const Fastify = require('fastify')
 const config = require('./src/config')
 
 function build(opts = {}) {
-  const fastify = Fastify({ logger: opts.logger ?? { level: 'info' }, trustProxy: true, bodyLimit: 30 * 1024 * 1024 })
+  // IP khách = IP gần nhất trong X-Forwarded-For không thuộc mạng nội bộ / loopback (nginx của Catoro, proxy trên máy):
+  // phần người dùng tự gửi nằm bên trái nên bị bỏ qua. Không có Cloudflare / CDN phía trước.
+  const fastify = Fastify({ logger: opts.logger ?? { level: 'info' }, trustProxy: 'loopback, linklocal, uniquelocal', bodyLimit: 30 * 1024 * 1024 })
 
   fastify.register(require('@fastify/cookie'), { secret: config.cookieSecret })
   fastify.register(require('@fastify/formbody'))
@@ -40,6 +42,7 @@ function build(opts = {}) {
   fastify.register(require('./src/routes/web').legacyRoutes)
   fastify.register(require('./src/routes/api'))
   fastify.register(require('./src/routes/bug_report'))
+  fastify.register(require('./src/routes/public'))
   fastify.register(require('./src/routes/internal_login'))
   fastify.register(require('./src/routes/admin'))
   fastify.register(require('./src/routes/admin').legacyAdminRoutes)

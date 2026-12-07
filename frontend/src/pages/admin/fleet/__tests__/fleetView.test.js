@@ -37,21 +37,33 @@ describe('fleetView', () => {
     expect(flagToNumber('0')).toBe(0)
     expect(flagToNumber('1')).toBe(1)
   })
-  it('tàu có 6 khối theo thứ tự đã chốt', () => {
+  it('tàu có 8 khối theo thứ tự đã chốt', () => {
     expect(vesselSections(vessel).map((s) => s.title)).toEqual([
       'Nhận dạng',
       'Đăng ký và phân loại',
+      'Đóng tàu và lên đà',
       'Thông số',
+      'Hàng hoá',
       'Máy và thiết bị',
       'Quản lý',
       'Ghi chú',
     ])
   })
 
-  it('đủ 27 trường của tàu, không trùng', () => {
+  it('đủ 73 trường của tàu, không trùng', () => {
     const labels = vesselSections(vessel).flatMap((s) => s.fields.map((f) => f[0]))
-    expect(labels).toHaveLength(27)
-    expect(new Set(labels).size).toBe(27)
+    expect(labels).toHaveLength(73)
+    expect(new Set(labels).size).toBe(73)
+  })
+
+  it('ngày hiện DD/MM/YYYY; form giữ chuỗi ngày và gửi lại nguyên', () => {
+    const v = { ...vessel, delivery_date: '2007-07-25', last_dry_dock: null }
+    const fields = Object.fromEntries(vesselSections(v).flatMap((s) => s.fields.map((f) => [f[0], f[1]])))
+    expect(fields['Ngày bàn giao']).toBe('25/07/2007')
+    expect(fields['Lên đà gần nhất']).toBeNull()
+    const values = vesselToFormValues(v)
+    expect(values).toMatchObject({ delivery_date: '2007-07-25', last_dry_dock: null })
+    expect(vesselToPayload({ ...values, breadth: '8.40', engine_rpm: 2100 })).toMatchObject({ delivery_date: '2007-07-25', last_dry_dock: null, breadth: 8.4, engine_rpm: 2100 })
   })
 
   it('định dạng số và đơn vị', () => {
@@ -65,7 +77,7 @@ describe('fleetView', () => {
 
   it('đếm trường đã điền, bỏ qua cờ luôn có giá trị', () => {
     const engine = vesselSections(vessel).find((s) => s.key === 'eng')
-    expect(countFilled(engine)).toEqual({ done: 1, total: 3 })
+    expect(countFilled(engine)).toEqual({ done: 1, total: 14 })
   })
 
   it('đối tác: tình trạng theo is_active', () => {
@@ -75,7 +87,8 @@ describe('fleetView', () => {
   })
 
   it('form tàu mới mặc định Hoạt động, nồi hơi và lạnh tắt', () => {
-    expect(vesselToFormValues(null)).toMatchObject({ status: 'ACTIVE', has_boiler: false, has_refrigeration: false })
+    expect(vesselToFormValues(null)).toMatchObject({ status: 'ACTIVE', has_boiler: false, has_refrigeration: false, has_scrubber: false })
+    expect(vesselToPayload({ ...vesselToFormValues(null), has_scrubber: true, teu: 18340, service_speed: 22 })).toMatchObject({ has_scrubber: 1, teu: 18340, service_speed: 22 })
   })
 
   it('payload tàu: chuỗi rỗng thành null, cờ thành 0/1, số thành number', () => {

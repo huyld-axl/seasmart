@@ -52,8 +52,8 @@ Migration 055 được sửa nhiều lần trước khi commit (chỉ máy dev c
 
 ### 3.4 Trang chi tiết tàu (`VesselDetailPage.jsx`, `VesselSourceTab.jsx`, `sourceView.jsx`, `SourcePhoto.jsx`)
 
-- Thẻ Tổng quan: đủ các khối mới; khối **Ảnh tàu** luôn hiện; đoạn nhiều dòng giữ xuống dòng (class `fl-pre`).
-- Thẻ **Thông tin nguồn ngoài** luôn hiện, kể cả tàu chưa có IMO hoặc chưa tra (khi đó có dải nhắc cách lấy). Gồm: ảnh của nguồn (nút "Dùng làm ảnh tàu"), chuyến đang chạy, tàu chị em (mở được tàu đã có trong Catoro, nút "Thêm tàu" điền sẵn), chủ tàu và quản lý, lịch sử chủ tàu, lịch sử tên và cờ, giữ tàu / trừng phạt / danh sách đen, hồ sơ đăng kiểm.
+- Thẻ Tổng quan: đủ các khối mới; khối **Ảnh tàu** luôn hiện, ghi "Nguồn: VesselFinder" hoặc "Nguồn: văn phòng tải lên" (07/12: ảnh không còn nằm trong thẻ nguồn ngoài; tàu chưa có ảnh mà bản tra có ảnh thì khối này xem trước ảnh đó, nút "Lưu làm ảnh tàu"; ảnh tải lên tay có thêm nút "Thay bằng ảnh VesselFinder", `VesselPhotoBlock.jsx`); đoạn nhiều dòng giữ xuống dòng (class `fl-pre`).
+- Thẻ **Thông tin nguồn ngoài** luôn hiện, kể cả tàu chưa có IMO hoặc chưa tra (khi đó có dải nhắc cách lấy). Gồm: chuyến đang chạy, tàu chị em (mở được tàu đã có trong Catoro, nút "Thêm tàu" điền sẵn), chủ tàu và quản lý, lịch sử chủ tàu, lịch sử tên và cờ, giữ tàu / trừng phạt / danh sách đen, hồ sơ đăng kiểm.
 - Các khối dựng bằng `sourceSections()` (dùng chung với form), luôn đủ khối và đủ trường. `InfoList` có prop `keepEmpty` để không bỏ cột trống.
 - Mã vai trò chủ tàu: 0 = Chủ tàu, 1 = Quản lý; mã khác nguồn không ghi nghĩa nên hiện "Vai trò khác".
 
@@ -109,3 +109,4 @@ Migration 055 được sửa nhiều lần trước khi commit (chỉ máy dev c
 - 2026-12-07: khối nguồn ngoài trong form, trường rỗng luôn hiện; commit và đẩy lên `dev`.
 - 2026-12-07 (phiên sau): kiểm form ở 375px; viết testcase thủ công và cập nhật bài hướng dẫn Tàu. Chờ báo cáo quét từ web chính.
 - 2026-12-07 (tiếp): bỏ bước quét theo yêu cầu; chốt 7 trường chờ thành cột chữ (056), nhãn tiếng Việt cho giữ tàu / trừng phạt.
+- 2026-12-07 (tiếp): ảnh tàu chuyển khỏi thẻ nguồn ngoài sang khối Ảnh tàu ở Tổng quan, ghi rõ nguồn (theo người dùng).

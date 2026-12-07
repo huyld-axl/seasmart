@@ -318,3 +318,6 @@ export function changedKeys(initial, current, toPayload) {
   const after = toPayload(current)
   return Object.keys(after).filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]))
 }
+
+// Nguồn của ảnh tàu, ghi dưới ảnh ở trang chi tiết và form.
+export const photoSourceLabel = (source) => (source === 'vesselfinder' ? 'Nguồn: VesselFinder' : 'Nguồn: văn phòng tải lên')

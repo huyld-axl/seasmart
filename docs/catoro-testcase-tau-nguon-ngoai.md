@@ -48,12 +48,13 @@ Tự động: backend 687 test, frontend 530 test (commit 4c93ba5). Trên app de
 | # | Bước | Kết quả đúng | Kết quả |
 |---|---|---|---|
 | C1 | Tab Tổng quan của tàu ở A6 | Đủ khối mới; khối Ảnh tàu luôn hiện; ghi chú nhiều dòng giữ xuống dòng | Chưa thử |
-| C2 | Tab Thông tin nguồn ngoài | Ảnh nguồn, Chuyến đang chạy, Tàu chị em, Chủ tàu và quản lý, Lịch sử chủ tàu, Lịch sử tên và cờ, Giữ tàu / trừng phạt / danh sách đen, Hồ sơ đăng kiểm | Đạt trên DB dev 04/12 (19 tàu chị em, 6 lần đổi chủ, 97 dòng đăng kiểm) |
+| C2 | Tab Thông tin nguồn ngoài | Không có khối ảnh. Chuyến đang chạy, Tàu chị em, Chủ tàu và quản lý, Lịch sử chủ tàu, Lịch sử tên và cờ, Giữ tàu / trừng phạt / danh sách đen, Hồ sơ đăng kiểm | Đạt trên DB dev 04/12 (19 tàu chị em, 6 lần đổi chủ, 97 dòng đăng kiểm) |
 | C3 | Tàu chưa có IMO, mở tab Thông tin nguồn ngoài | Tab vẫn hiện, đủ khối ghi "Chưa có", có dải nhắc cách lấy | Chưa thử |
 | C4 | Tàu chị em đã có trong Catoro | Dòng "Trong Catoro" có link Mở tàu, mở đúng tàu | Chưa thử |
 | C5 | Tàu chị em chưa có, bấm Thêm tàu | Form thêm mở với Tên, IMO, MMSI điền sẵn | Chưa thử |
-| C6 | Bấm "Dùng làm ảnh tàu" | Ảnh nguồn thành ảnh tàu; nút đổi thành "Thay ảnh tàu bằng ảnh này" | Đạt trên DB dev 04/12 |
-| C7 | XEM mở tab Thông tin nguồn ngoài | Xem được; không có nút Dùng làm ảnh tàu, Thêm tàu | Chưa thử |
+| C6 | Tàu chưa có ảnh, đã tra IMO có ảnh: khối Ảnh tàu ở Tổng quan | Xem trước ảnh, ghi "Nguồn: VesselFinder (chưa lưu vào tàu)", nút Lưu làm ảnh tàu; bấm thì ảnh lưu vào tàu, ghi "Nguồn: VesselFinder" | Đạt phần xem trước (app dev 07/12, 375px); chưa thử bấm lưu sau khi đổi chỗ |
+| C6b | Tàu có ảnh tải lên tay, bản tra có ảnh | Ghi "Nguồn: văn phòng tải lên", nút Thay bằng ảnh VesselFinder hỏi xác nhận trước khi thay | Chưa thử |
+| C7 | XEM mở trang tàu | Xem được; không có nút Lưu làm ảnh tàu, Thêm tàu | Chưa thử |
 | C9 | Tàu có ghi nhận giữ tàu / trừng phạt | Tên trường thường gặp hiện tiếng Việt (Cảng, Ngày, Số khiếm khuyết…); tên lạ giữ như nguồn | Đạt phần nhãn (test tự động); chưa thấy dữ liệu thật |
 | C8 | XEM gọi `POST /vessels/:id/photo/from-source` | 403 | Chưa thử |
 

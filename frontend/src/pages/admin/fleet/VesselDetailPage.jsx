@@ -14,6 +14,7 @@ import { useCan } from '../../../hooks/usePermission'
 import { useVoyageList } from '../../../hooks/useVoyages'
 import VesselCrewTab from './VesselCrewTab'
 import VesselSourceTab from './VesselSourceTab'
+import VesselPhotoBlock from './VesselPhotoBlock'
 import { VESSEL_STATUS_OPTIONS, vesselSections, filled } from './fleetView'
 import { Crumb, FleetTile } from './FleetParts'
 import { NotePanel, ReadLayout } from '../seafarers/ReadSections'
@@ -62,17 +63,12 @@ export default function VesselDetailPage() {
   const missing = sections.flatMap((section) => section.fields).filter(([label, value]) => KEY_FIELDS.includes(label) && !filled(value)).map(([label]) => label)
   // Cùng khuôn màn thuyền viên và đối tác: mục lục bên trái, các khối đánh số bên phải. Ghi chú nằm ở đầu trang (NotePanel), không thành khối.
   const readSections = [
-    // Luôn có khối Ảnh tàu (chưa có ảnh thì ghi "Chưa có ảnh"), không ẩn.
+    // Luôn có khối Ảnh tàu (chưa có ảnh thì ghi "Chưa có ảnh", hoặc xem trước ảnh của nguồn), không ẩn.
     {
       key: 'photo',
       title: 'Ảnh tàu',
       countLabel: vessel.has_photo ? '1 ảnh' : '0 ảnh',
-      content: vessel.has_photo ? (
-        <figure className="fl-photo">
-          {photo ? <img src={photo} alt={`Ảnh tàu ${vessel.vessel_name}`} /> : <p className="fl-note">Đang tải ảnh…</p>}
-          <figcaption>{vessel.photo_source === 'vesselfinder' ? 'Ảnh: VesselFinder' : 'Ảnh do văn phòng tải lên'}</figcaption>
-        </figure>
-      ) : <p className="sf-ro__empty">Chưa có ảnh</p>,
+      content: <VesselPhotoBlock vessel={vessel} photo={photo} />,
     },
     ...sections
       .filter((section) => section.key !== 'notes')

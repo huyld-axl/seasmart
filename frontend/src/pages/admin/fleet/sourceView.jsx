@@ -43,9 +43,9 @@ const recordLabel = (key) => (key ? RECORD_LABELS[String(key).toLowerCase()] || 
 const orEmptyRow = (items, labels) => (items.length ? items : [{ id: 'empty', title: 'Chưa có', fields: labels.map((label) => [label, null]) }])
 
 // data: kết quả /vessels/:id/source hoặc `source` của Lấy thông minh (null = chưa tra).
-// photo: nội dung khối ảnh (null để bỏ khối ảnh, ví dụ trong form đã có ô Ảnh tàu riêng).
 // onAddSister(item): nút "Thêm tàu" cho tàu chị em chưa có trong Catoro (không truyền thì ghi "Chưa có").
-export function sourceSections(input, { photo = null, onAddSister = null } = {}) {
+// Ảnh của nguồn không có khối ở đây: ảnh là trường Ảnh tàu, ghi rõ nguồn.
+export function sourceSections(input, { onAddSister = null } = {}) {
   const data = { ...EMPTY_SOURCE, ...(input || {}), records: { ...EMPTY_SOURCE.records, ...(input?.records || {}) } }
   const v = data.voyage || {}
   const history = [
@@ -56,7 +56,6 @@ export function sourceSections(input, { photo = null, onAddSister = null } = {})
   const registerRows = data.register.reduce((sum, group) => sum + group.fields.length, 0)
 
   return [
-    photo && { key: 'src-photo', title: 'Ảnh tàu', countLabel: data.photo ? '1 ảnh' : '0 ảnh', content: photo },
     {
       key: 'src-voyage',
       title: 'Chuyến đang chạy',

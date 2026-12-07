@@ -8,9 +8,9 @@ const labelsOf = (section) => [
 
 describe('khối Thông tin nguồn ngoài', () => {
   it('chưa tra (null): vẫn đủ khối và đủ trường, ô trống', () => {
-    const sections = sourceSections(null, { photo: 'ảnh' })
+    const sections = sourceSections(null)
     expect(sections.map((section) => section.title)).toEqual([
-      'Ảnh tàu', 'Chuyến đang chạy', 'Tàu chị em', 'Chủ tàu và quản lý', 'Lịch sử chủ tàu và quản lý', 'Lịch sử tên và cờ', 'Giữ tàu, trừng phạt, danh sách đen', 'Hồ sơ đăng kiểm',
+      'Chuyến đang chạy', 'Tàu chị em', 'Chủ tàu và quản lý', 'Lịch sử chủ tàu và quản lý', 'Lịch sử tên và cờ', 'Giữ tàu, trừng phạt, danh sách đen', 'Hồ sơ đăng kiểm',
     ])
     const byKey = Object.fromEntries(sections.map((section) => [section.key, section]))
     expect(labelsOf(byKey['src-voyage'])).toEqual(['Hành trình', 'Rời cảng', 'Dự kiến đến (ETA)', 'Cập nhật vị trí', 'Tốc độ', 'Hướng đi', 'Mớn nước hiện tại'])

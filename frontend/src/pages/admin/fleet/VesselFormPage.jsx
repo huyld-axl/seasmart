@@ -36,6 +36,7 @@ import {
   vesselToPayload,
   changedKeys,
   filled,
+  photoSourceLabel,
 } from './fleetView'
 import ToggleRow from '../../../components/ds/ToggleRow'
 import { FleetTile, FormFrame, FormSection, SegmentedPick, AddAnotherLabel } from './FleetParts'
@@ -419,7 +420,7 @@ function VesselForm({ vessel }) {
                 error={photoError}
                 onPick={choosePhoto}
                 onRemove={removePhoto}
-                caption={sourcePhoto ? 'Ảnh của VesselFinder (từ Lấy thông minh). Được tải về Catoro khi bấm lưu.' : !photoFile && !photoRemoved && vessel?.photo_source === 'vesselfinder' ? 'Ảnh: VesselFinder' : null}
+                caption={photoFile ? photoSourceLabel('upload') : sourcePhoto ? 'Nguồn: VesselFinder (từ Lấy thông minh). Được tải về Catoro khi bấm lưu.' : !photoRemoved && vessel?.has_photo ? photoSourceLabel(vessel.photo_source) : null}
               />
             </div>
           </div>

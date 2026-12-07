@@ -28,6 +28,9 @@ Tự động: backend 687 test, frontend 530 test (commit 4c93ba5). Trên app de
 | A8 | Lấy thông minh IMO khác ngay sau A7 | Ô IMO báo phải chờ hết 2 phút; nút tắt | Chưa thử |
 | A9 | Lấy thông minh IMO nguồn không có | Dải vàng "Nguồn bên ngoài không có tàu IMO …"; nhập tay được | Chưa thử |
 | A11 | Lấy thông minh tàu nguồn có sức chở hạt, quặng, ô tô, nhiên liệu, chân vịt đuôi | Các ô Sức chở hạt / quặng / hàng lạnh / ô tô / xe tải, Dung tích nhiên liệu (mỗi loại một dòng), Chân vịt đuôi điền đúng chữ của nguồn; lưu xong trang chi tiết hiện đủ | Đạt (app dev 07/12, bản tra dựng tay; 1440px và 375px) |
+| A12 | Lấy thông minh, nguồn ghi chủ tàu trùng tên đúng một đối tác (tên hoặc tên tiếng Anh, không phân biệt hoa thường) | Ô Chủ tàu tự chọn đối tác đó, chip "Thông minh" | Đạt (app dev 07/12, 375px) |
+| A13 | Nguồn ghi chủ tàu chưa có trong Đối tác | Gợi ý "Nguồn ghi chủ tàu: …" và nút Thêm đối tác này; bấm thì tạo đối tác chỉ có tên và chọn luôn, chip "Mới thêm" | Đạt (app dev 07/12, 375px) |
+| A14 | Phần chính của nguồn không ghi chủ tàu, phần chi tiết có | Lấy chủ tàu hiện tại (vai trò Chủ tàu) ở phần chi tiết | Đạt (test tự động) |
 | A10 | "Lưu & thêm tàu khác" sau A1 | Lưu xong form về trống, khối Thông tin nguồn ngoài về trạng thái nhắc nhập IMO | Chưa thử |
 
 ## B. Sửa tàu

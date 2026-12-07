@@ -45,6 +45,18 @@ function loose(value, max) {
   return out ? out.slice(0, max) : null
 }
 
+// Chủ tàu hiện tại theo phần chi tiết của nguồn (khi phần chính không ghi owner_name): mục vai trò 0 (Chủ tàu) trong `owners`,
+// không có thì lần đổi chủ gần nhất trong `h_owners`.
+function currentOwner(info = {}) {
+  const owners = Array.isArray(info.owners) ? info.owners : []
+  const now = owners.find((item) => Number(item?.role) === 0 && typeof item?.name === 'string' && item.name.trim())
+  if (now) return now.name
+  const history = (Array.isArray(info.h_owners) ? info.h_owners : [])
+    .filter((item) => Number(item?.role) === 0 && typeof (item?.owner ?? item?.name) === 'string')
+    .sort((a, b) => Number(b?.dt || 0) - Number(a?.dt || 0))
+  return history.length ? history[0].owner ?? history[0].name : null
+}
+
 // Số đầu tiên trong chữ ("Number of holds: 11", "1000 teu"); nguồn trả số thì dùng luôn.
 function firstNumber(value) {
   if (typeof value === 'number') return value
@@ -330,7 +342,7 @@ function mapProposal(raw = {}, refs = {}) {
     crew_nationality: text(typeof info.crew_nat === 'string' ? info.crew_nat.replace(/[\u{1F1E6}-\u{1F1FF}]/gu, '') : null, 300),
     service_note: text(info.scrap, 200),
   })
-  const ownerName = text(raw.owner_name, 200)
+  const ownerName = text(first(raw.owner_name, currentOwner(info)), 200)
   const unmatched = compact({
     vessel_type: rawType && typeId === null ? text(rawType, 100) : null,
     flag: rawFlag && flagId === null ? text(rawFlag, 100) : null,

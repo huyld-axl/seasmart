@@ -14,6 +14,8 @@ export const SMART_FIELDS = [
   'engine_power_kw', 'engine_type', 'engine_maker', 'engine_model', 'engine_rpm', 'propulsion_type',
   'aux_engine_count', 'aux_engine_power_kw', 'aux_engine_info', 'thruster_power_kw', 'voltage_system', 'dp_class',
   'technical_manager', 'estimated_value',
+  // Chủ tàu: máy chủ chỉ đề xuất khi tên nguồn trùng đúng một đối tác.
+  'ship_owner_id',
 ]
 // Trường form luôn có giá trị mặc định (Hoạt động, Không…): không có "ô trống", nên chỉ điền khi người dùng chưa chạm vào.
 export const DEFAULTED_FIELDS = ['status', 'has_boiler', 'has_refrigeration', 'has_scrubber']

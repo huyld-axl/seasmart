@@ -3,7 +3,7 @@ import './ds.css'
 
 // Chip cạnh nhãn trường cho biết giá trị đến từ đâu (cùng kiểu chip "Đã sửa"):
 // catalog = điền từ danh mục tàu thế giới, smart = Lấy thông tin thông minh, created = loại vừa thêm nhanh.
-const SOURCES = { catalog: 'Từ danh mục', smart: 'Thông minh', created: 'Loại mới' }
+const SOURCES = { catalog: 'Từ danh mục', smart: 'Thông minh', created: 'Mới thêm' }
 
 export default function SourceChip({ source }) {
   if (!SOURCES[source]) return null

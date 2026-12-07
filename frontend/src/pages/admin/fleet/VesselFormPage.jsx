@@ -148,6 +148,11 @@ function VesselForm({ vessel }) {
   if (vessel?.ship_owner_id && !ownerRows.some((row) => row.id === vessel.ship_owner_id)) {
     ownerOptions.push({ value: vessel.ship_owner_id, label: vessel.ship_owner_name })
   }
+  // Đối tác do Lấy thông minh chọn hoặc vừa thêm nhanh: có thể chưa nằm trong 100 dòng đầu của danh sách.
+  const [extraOwner, setExtraOwner] = useState(() => (seed.smart?.proposal?.ship_owner_id && seed.smart?.extra?.ship_owner_name ? { id: seed.smart.proposal.ship_owner_id, company_name: seed.smart.extra.ship_owner_name } : null))
+  const ownerNames = useRef({})
+  if (extraOwner && !ownerOptions.some((option) => option.value === extraOwner.id)) ownerOptions.push({ value: extraOwner.id, label: extraOwner.company_name })
+  const [addingOwner, setAddingOwner] = useState(false)
 
   const lookupStatus = useLookupStatus()
   const lookup = useVesselLookup()
@@ -212,6 +217,7 @@ function VesselForm({ vessel }) {
     if (key === 'vessel_type_id') return types.data?.find((row) => row.id === value)?.name_vi || String(value)
     if (key === 'flag_country_id') return ((row) => (row ? row.name_vi || row.name_en : String(value)))(countries.data?.find((item) => item.id === value))
     if (key === 'port_of_registry_id') return ports.data?.find((row) => row.id === value)?.name || String(value)
+    if (key === 'ship_owner_id') return ownerOptions.find((option) => option.value === value)?.label || ownerNames.current[value] || String(value)
     if (key === 'class_status') return CLASS_STATUS_OPTIONS.find((option) => option.value === value)?.label || String(value)
     if (key === 'status') return VESSEL_STATUS_OPTIONS.find((option) => option.value === value)?.label || String(value)
     if (key === 'dp_class') return DP_CLASS_OPTIONS.find((option) => option.value === value)?.label || String(value)
@@ -235,6 +241,10 @@ function VesselForm({ vessel }) {
       return
     }
     const current = form.getFieldsValue()
+    if (result.proposal?.ship_owner_id && result.extra?.ship_owner_name) {
+      ownerNames.current[result.proposal.ship_owner_id] = result.extra.ship_owner_name
+      setExtraOwner({ id: result.proposal.ship_owner_id, company_name: result.extra.ship_owner_name })
+    }
     if (result.source) setLookedSource({ ...result.source, found: true, fetched_at: result.fetched_at })
     const photoTaken = takeSourcePhoto(result.photo_url)
     if (isEdit) {
@@ -269,6 +279,22 @@ function VesselForm({ vessel }) {
       keys.forEach((key) => delete next[key])
       return next
     })
+  }
+  // Thêm nhanh đối tác chỉ có tên (theo tên nguồn ghi), rồi chọn làm chủ tàu. Thông tin khác bổ sung sau ở trang đối tác.
+  async function addOwnerFromSource(name) {
+    setAddingOwner(true)
+    try {
+      const row = await shipOwnerApi.create({ company_name: name })
+      setExtraOwner(row)
+      await queryClient.invalidateQueries({ queryKey: ['fleet', 'owner-options'] })
+      form.setFieldValue('ship_owner_id', row.id)
+      setSources((previous) => ({ ...previous, ship_owner_id: 'created' }))
+      toast.success(`Đã thêm đối tác "${row.company_name}"`, { description: 'Bổ sung địa chỉ, liên hệ… ở trang Đối tác khi cần.' })
+    } catch (error) {
+      toast.error('Không thêm được đối tác', { description: errorText(error, 'Thử lại sau ít phút.') })
+    } finally {
+      setAddingOwner(false)
+    }
   }
   async function typeCreated(row) {
     await queryClient.invalidateQueries({ queryKey: ['lookup', 'vessel-types'] })
@@ -639,7 +665,14 @@ function VesselForm({ vessel }) {
 
         <FormSection index={6} section={SECTIONS[6]} meta={sectionMeta(6)}>
           <div className="sf-grid">
-            <Form.Item name="ship_owner_id" label={label('ship_owner_id', 'Chủ tàu')} className={cn('ship_owner_id')} extra={<>{hints.ship_owner ? <p className="fl-fieldhint">Nguồn ghi chủ tàu: {hints.ship_owner}. Chọn đối tác tương ứng hoặc thêm đối tác mới.</p> : null}<Link to="/partners/new" target="_blank">Chưa có trong danh sách? Thêm đối tác mới</Link></>}>
+            <Form.Item name="ship_owner_id" label={label('ship_owner_id', 'Chủ tàu')} className={cn('ship_owner_id')} extra={hints.ship_owner ? (
+              <>
+                <p className="fl-fieldhint">Nguồn ghi chủ tàu: {hints.ship_owner}. Catoro chưa có đối tác tên này.</p>
+                {can('partner.create') ? (
+                  <span className="fl-quick__link">Chọn đối tác ở ô trên, hoặc <Button size="small" icon={<PlusOutlined />} loading={addingOwner} onClick={() => addOwnerFromSource(hints.ship_owner)}>Thêm đối tác này</Button></span>
+                ) : null}
+              </>
+            ) : <Link to="/partners/new" target="_blank">Chưa có trong danh sách? Thêm đối tác mới</Link>}>
               <Select {...selectProps} loading={owners.isLoading} options={ownerOptions} placeholder="Chọn chủ tàu" />
             </Form.Item>
             <Form.Item name="technical_manager" label={label('technical_manager', 'Quản lý kỹ thuật')} className={cn('technical_manager', 'sf-c6')}>

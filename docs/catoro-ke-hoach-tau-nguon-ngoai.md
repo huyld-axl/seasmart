@@ -110,3 +110,4 @@ Migration 055 được sửa nhiều lần trước khi commit (chỉ máy dev c
 - 2026-12-07 (phiên sau): kiểm form ở 375px; viết testcase thủ công và cập nhật bài hướng dẫn Tàu. Chờ báo cáo quét từ web chính.
 - 2026-12-07 (tiếp): bỏ bước quét theo yêu cầu; chốt 7 trường chờ thành cột chữ (056), nhãn tiếng Việt cho giữ tàu / trừng phạt.
 - 2026-12-07 (tiếp): ảnh tàu chuyển khỏi thẻ nguồn ngoài sang khối Ảnh tàu ở Tổng quan, ghi rõ nguồn (theo người dùng).
+- 2026-12-07 (tiếp): chủ tàu từ nguồn: tự chọn đối tác trùng tên (index.js), lấy chủ tàu ở phần chi tiết khi phần chính trống (map.js `currentOwner`), nút "Thêm đối tác này" trong form; chip `created` đổi chữ thành "Mới thêm".

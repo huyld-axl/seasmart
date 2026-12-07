@@ -121,6 +121,19 @@ function createVesselLookup({ provider, cooldownSeconds, globalCooldownSeconds =
       // Các mục chỉ xem (tàu chị em, lịch sử, giữ tàu, hồ sơ đăng kiểm…): form hiện ngay sau khi lấy, không lưu vào tàu.
       const source = found ? await withCatoroLinks(db, sourceInfo(raw)) : null
       if (found && !mapped.proposal.imo_number) mapped.proposal.imo_number = imo
+      // Chủ tàu là đối tác của Catoro: tên nguồn trùng đúng một đối tác (không phân biệt hoa thường, tên hoặc tên tiếng Anh) thì chọn luôn.
+      if (found && mapped.unmatched.ship_owner) {
+        const [owners] = await db.query(
+          `SELECT id, company_name FROM ship_owner WHERE deleted_at IS NULL
+           AND (LOWER(TRIM(company_name)) = LOWER(?) OR LOWER(TRIM(company_name_en)) = LOWER(?)) LIMIT 2`,
+          [mapped.unmatched.ship_owner, mapped.unmatched.ship_owner]
+        )
+        if (owners.length === 1) {
+          mapped.proposal.ship_owner_id = owners[0].id
+          mapped.extra.ship_owner_name = owners[0].company_name
+          delete mapped.unmatched.ship_owner
+        }
+      }
       return {
         imo_number: imo,
         found,

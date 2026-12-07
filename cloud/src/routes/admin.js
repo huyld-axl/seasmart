@@ -49,7 +49,7 @@ const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('vi-VN', { timeZone: 
 const fmtTime = (d) => (d ? new Date(d).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short', timeStyle: 'short' }) : '')
 const html = (reply, body, code = 200) => reply.code(code).type('text/html; charset=utf-8').send(body)
 
-const TABS = [['', 'Khách hàng'], ['/accounts', 'Tài khoản'], ['/bug-reports', 'Báo lỗi'], ['/audit-log', 'Nhật ký']]
+const TABS = [['', 'Khách hàng'], ['/accounts', 'Tài khoản'], ['/leads', 'Khách liên hệ'], ['/bug-reports', 'Báo lỗi'], ['/audit-log', 'Nhật ký']]
 function page(admin, tab, title, content) {
   const tabs = TABS.map(([p, label]) => `<a href="${A}${p}"${p === tab ? ' class="on" aria-current="page"' : ''}>${label}</a>`).join('')
     + `<a href="${config.internalBase}/design-system/" target="_blank" rel="noopener">Design system ↗</a>`
@@ -416,6 +416,14 @@ ${lock ? '<label>Lý do *<textarea name="reason" maxlength="500" required></text
     const membership = await offices.membership(id)
     await accounts.audit(request.admin.id, lock ? 'account_lock' : 'account_unlock', request.ip, membership?.office_id || null, pool, lock ? `${account.email} · ${reason}` : account.email)
     return reply.redirect(backTo(request.body?.back, `${A}/accounts`))
+  })
+
+  // ---- Khách để lại thông tin ở trang giới thiệu (routes/public.js) ----
+  fastify.get(`${A}/leads`, { preHandler: guard }, async (request, reply) => {
+    const { rows } = await pool.query('SELECT created_at, name, company, contact, page, ip FROM lead ORDER BY created_at DESC, id DESC LIMIT 200')
+    const body = rows.map((r) => `<tr><td>${e(fmtTime(r.created_at))}</td><td>${e(r.name)}</td><td>${e(r.company)}</td><td class="mono">${e(r.contact)}</td><td>${e(r.page || '—')}</td><td class="mono">${e(r.ip || '—')}</td></tr>`).join('')
+    return html(reply, page(request.admin, '/leads', 'Khách liên hệ', `<div class="scroll"><table><tr><th>Lúc</th><th>Họ tên</th><th>Đơn vị</th><th>Liên hệ</th><th>Trang</th><th>IP</th></tr>
+${body || '<tr><td colspan="6" class="muted">Chưa có khách nào để lại thông tin.</td></tr>'}</table></div><p class="muted small" style="margin:0">200 khách gần nhất, từ form liên hệ ở trang giới thiệu. Gửi lại cùng số / email trong 24 giờ không tạo dòng mới.</p>`))
   })
 
   // ---- Báo lỗi từ app (routes/bug_report.js) ----

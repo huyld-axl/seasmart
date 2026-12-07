@@ -71,6 +71,15 @@ module.exports = {
   adminEmail: (process.env.CLOUD_ADMIN_EMAIL || (process.env.CLOUD_ADMIN_EMAILS || '').split(',')[0] || '').trim().toLowerCase(),
   // Khu nội bộ: trang quản trị, đăng nhập quản trị, design system. nginx giữ nguyên tiền tố khi chuyển vào (khác /account).
   internalBase: (process.env.CLOUD_INTERNAL_PATH || '/internal').replace(/\/+$/, ''),
+  // Trang giới thiệu (LDP ở /intro) gọi /public/* (routes/public.js).
+  publicLookup: {
+    perDay: parseInt(process.env.CLOUD_PUBLIC_LOOKUP_PER_DAY) || 2,
+    // Trần số lần gọi nguồn ngoài mỗi ngày cho cả trang giới thiệu (IMO đã lưu không tính), để không bị dùng thay API.
+    sourceCapPerDay: parseInt(process.env.CLOUD_PUBLIC_LOOKUP_SOURCE_CAP) || 200,
+    cacheDays: parseInt(process.env.CLOUD_PUBLIC_LOOKUP_CACHE_DAYS) || 30,
+  },
+  // Thư báo có khách để lại thông tin ở form liên hệ của LDP. Trống thì gửi cho adminEmail; cả hai trống thì không gửi.
+  leadEmail: (process.env.CLOUD_LEAD_EMAIL || '').trim(),
   // Khoá AES-256-GCM mã hoá bí mật TOTP của admin (32 byte, base64).
   adminTotpKey: adminTotpKey(),
 }

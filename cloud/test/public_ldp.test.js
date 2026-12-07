@@ -69,4 +69,13 @@ describe('POST /public/leads', () => {
     for (let i = 0; i < 6; i++) codes.push((await lead({ ...GOOD, contact: `09012345${10 + i}` }, '10.8.0.9')).statusCode)
     expect(codes).toEqual([201, 201, 201, 201, 201, 429])
   })
+
+  it('không tin X-Forwarded-For do khách tự gửi', async () => {
+    const send = (spoof) => app.inject({ method: 'POST', url: '/public/leads', remoteAddress: '172.18.0.5', headers: { 'content-type': 'application/json', 'x-forwarded-for': `${spoof}, 203.0.113.50` }, payload: JSON.stringify({ ...GOOD, contact: `09${String(Math.random()).slice(2, 10)}` }) })
+    const codes = []
+    for (let i = 0; i < 6; i++) codes.push((await send(`1.2.3.${i}`)).statusCode)
+    expect(codes).toEqual([201, 201, 201, 201, 201, 429])
+    const { rows } = await pool().query("SELECT DISTINCT ip FROM lead WHERE ip = '203.0.113.50'")
+    expect(rows).toHaveLength(1)
+  })
 })

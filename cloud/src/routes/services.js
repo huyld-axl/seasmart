@@ -91,6 +91,3 @@ async function servicesRoutes(fastify) {
 }
 
 module.exports = servicesRoutes
-// Trang giới thiệu (routes/public.js) dùng chung nguồn tra tàu. setSource chỉ để test thay nguồn giả.
-module.exports.getSource = getSource
-module.exports.setSource = (value) => { source = value }

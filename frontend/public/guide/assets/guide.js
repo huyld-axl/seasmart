@@ -172,7 +172,7 @@
       },
       "tau": {
         "title": "Tàu",
-        "summary": "Thêm tàu, tra tàu theo số IMO.",
+        "summary": "Thêm tàu, lấy thông tin và ảnh tàu theo số IMO.",
         "group": "ho-so",
         "jobs": [
           "mg"
@@ -182,7 +182,7 @@
           "doi-tac",
           "chuyen-tau"
         ],
-        "keywords": "Tra tàu theo số IMO"
+        "keywords": "Tra tàu theo số IMO Lấy thông minh Ảnh tàu Thông tin nguồn ngoài tàu chị em giữ tàu đăng kiểm"
       },
       "nguoi-phu-trach": {
         "title": "Người phụ trách",

@@ -89,11 +89,11 @@ Migration 055 được sửa nhiều lần trước khi commit (chỉ máy dev c
    - Đặt nhãn tiếng Việt cho các trường của giữ tàu / trừng phạt / danh sách đen (hiện hiện đúng tên trường của nguồn).
    - Xem hồ sơ đăng kiểm của các tổ chức khác ABS.
    - Mỗi trường mới: thêm cột bằng migration **mới** (056…), đọc trong `map.js`, chuyển nhóm trong `coverage.js`, thêm vào form / trang chi tiết / test (cùng kiểu các trường đã làm).
-2. **Kiểm khối "Thông tin nguồn ngoài" trong form ở 375px** (chưa xem). Trang chi tiết đã xem.
+2. ~~Kiểm khối "Thông tin nguồn ngoài" trong form ở 375px~~: xong 07/12, không cuộn ngang, chữ dài xuống dòng.
 3. **Dữ liệu cũ:** các tàu đã có trước đây không tự có trường mới; người dùng phải vào Sửa tàu, bấm Lấy thông minh, rồi lưu. Có thể cân nhắc thêm việc "điền lại hàng loạt", nhưng chỉ làm khi người dùng yêu cầu.
 4. **`hifleet` lỗi ở cả 3 lần tra:** có thể máy chủ trung gian (Crew Manning) đang hỏng nguồn này. Code của máy chủ đó không nằm trong repo; cần báo người dùng.
 5. **Phát hành app máy tính:** chưa nâng phiên bản, chưa build. Theo `docs/catoro-quy-trinh-phat-hanh.md` và skill `phat-hanh`: việc chạm app máy tính chỉ xong khi `npm run dist:linux` thành công. Chỉ phát hành khi người dùng yêu cầu.
-6. **Testcase thủ công và trang hướng dẫn** (`frontend/public/huong-dan/`) cho tính năng này: chưa viết.
+6. ~~Testcase thủ công và trang hướng dẫn~~: xong 07/12, `docs/catoro-testcase-tau-nguon-ngoai.md` và bài `frontend/public/guide/tau.html`.
 
 ## 5. Lưu ý cho phiên sau
 
@@ -108,3 +108,4 @@ Migration 055 được sửa nhiều lần trước khi commit (chỉ máy dev c
 
 - 2026-12-04: thêm trường, map đủ nguồn, script quét, thẻ nguồn ngoài, ảnh tàu.
 - 2026-12-07: khối nguồn ngoài trong form, trường rỗng luôn hiện; commit và đẩy lên `dev`.
+- 2026-12-07 (phiên sau): kiểm form ở 375px; viết testcase thủ công và cập nhật bài hướng dẫn Tàu. Chờ báo cáo quét từ web chính.

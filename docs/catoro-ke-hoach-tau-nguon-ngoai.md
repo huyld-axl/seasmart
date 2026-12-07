@@ -83,12 +83,11 @@ Migration 055 được sửa nhiều lần trước khi commit (chỉ máy dev c
 
 ## 4. Việc còn lại
 
-1. **Chạy script quét trên web chính** (trong thư mục backend của máy chủ): `node scripts/vessel_lookup_coverage.js`. Gửi báo cáo cho người dùng xem rồi:
-   - Đọc các trường nhóm "chờ quét" khi đã biết dạng: `shipinfo.ore`, `cars`, `fuel`, `grain`, `trucks`, `ref_cap`, `stern_thruster`.
-   - Nếu `hifleet_list` / `hifleet_detail` có dữ liệu: xem trong đó có gì để đưa vào.
-   - Đặt nhãn tiếng Việt cho các trường của giữ tàu / trừng phạt / danh sách đen (hiện hiện đúng tên trường của nguồn).
-   - Xem hồ sơ đăng kiểm của các tổ chức khác ABS.
-   - Mỗi trường mới: thêm cột bằng migration **mới** (056…), đọc trong `map.js`, chuyển nhóm trong `coverage.js`, thêm vào form / trang chi tiết / test (cùng kiểu các trường đã làm).
+1. **Script quét trên web chính: bỏ qua** (người dùng quyết 07/12). Đã chốt theo phỏng đoán, chưa có dữ liệu thật:
+   - `shipinfo.grain`, `ore`, `ref_cap`, `cars`, `trucks`, `fuel`, `stern_thruster` vào cột mới (migration `056_vessel_lookup_pending_fields.sql`): `grain_capacity`, `ore_capacity`, `reefer_cargo_capacity`, `car_capacity`, `truck_capacity`, `fuel_capacity`, `stern_thruster`. Đều là **chữ**, giữ nguyên cách nguồn ghi (hàm `loose` trong `map.js` nhận chữ, số, danh sách, đối tượng; số 0 coi như không có). Form: khối Hàng hoá và Máy và thiết bị; trang chi tiết cùng khối.
+   - Nhãn tiếng Việt cho giữ tàu / trừng phạt / danh sách đen: từ điển tên trường thường gặp (`RECORD_LABELS` trong `sourceView.jsx`); tên lạ vẫn hiện như nguồn ghi.
+   - Còn mở: `hifleet_list` / `hifleet_detail` vẫn nhóm "chờ" (không đoán được nội dung, log vẫn cảnh báo khi có dữ liệu); hồ sơ đăng kiểm tổ chức khác ABS hiện chung kiểu "Mục::Dòng" nên không cần sửa trừ khi thấy dạng lạ.
+   - Khi nào có báo cáo quét thật: nếu trường nào là số rõ ràng thì có thể đổi cột chữ sang số bằng migration mới.
 2. ~~Kiểm khối "Thông tin nguồn ngoài" trong form ở 375px~~: xong 07/12, không cuộn ngang, chữ dài xuống dòng.
 3. **Dữ liệu cũ:** các tàu đã có trước đây không tự có trường mới; người dùng phải vào Sửa tàu, bấm Lấy thông minh, rồi lưu. Có thể cân nhắc thêm việc "điền lại hàng loạt", nhưng chỉ làm khi người dùng yêu cầu.
 4. **`hifleet` lỗi ở cả 3 lần tra:** có thể máy chủ trung gian (Crew Manning) đang hỏng nguồn này. Code của máy chủ đó không nằm trong repo; cần báo người dùng.
@@ -109,3 +108,4 @@ Migration 055 được sửa nhiều lần trước khi commit (chỉ máy dev c
 - 2026-12-04: thêm trường, map đủ nguồn, script quét, thẻ nguồn ngoài, ảnh tàu.
 - 2026-12-07: khối nguồn ngoài trong form, trường rỗng luôn hiện; commit và đẩy lên `dev`.
 - 2026-12-07 (phiên sau): kiểm form ở 375px; viết testcase thủ công và cập nhật bài hướng dẫn Tàu. Chờ báo cáo quét từ web chính.
+- 2026-12-07 (tiếp): bỏ bước quét theo yêu cầu; chốt 7 trường chờ thành cột chữ (056), nhãn tiếng Việt cho giữ tàu / trừng phạt.

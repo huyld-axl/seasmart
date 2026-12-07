@@ -121,6 +121,21 @@ describe('dữ liệu thật của nguồn (IMO 9619907)', () => {
       boiler_info: '1x Fired boiler Aalborg OS\nManufacturer: Alfa Laval', crew_nationality: 'Filipino, Danish',
     })
   })
+  it('trường chưa từng thấy dữ liệu thật (hạt, quặng, xe, nhiên liệu, chân vịt đuôi): dạng nào cũng thành chữ', () => {
+    const info = {
+      grain: 120345.5, ore: 'Ore: 95,000 t', ref_cap: { volume: '4500 m³', unit: null }, cars: ['4900 cars', '', null], trucks: 0,
+      fuel: { hfo: 3200, mdo: '450 m³', list: ['a', 'b'] }, stern_thruster: true,
+    }
+    const { proposal } = mapProposal({ name: 'X', metadata: { shipinfo: info } }, refs)
+    expect(proposal).toMatchObject({
+      grain_capacity: '120345.5', ore_capacity: 'Ore: 95,000 t', reefer_cargo_capacity: 'volume: 4500 m³', car_capacity: '4900 cars',
+      fuel_capacity: 'hfo: 3200\nmdo: 450 m³\nlist: a, b', stern_thruster: 'Có',
+    })
+    expect(proposal).not.toHaveProperty('truck_capacity')
+    expect(mapProposal({ name: 'X', metadata: { shipinfo: { stern_thruster: '1x 1,500 kW\r\nMaker: Kawasaki', grain: {}, cars: [] } } }, refs).proposal)
+      .toMatchObject({ stern_thruster: '1x 1,500 kW\nMaker: Kawasaki' })
+    expect(mapProposal({ name: 'X', metadata: { shipinfo: { grain: 'x'.repeat(300) } } }, refs).proposal.grain_capacity).toHaveLength(100)
+  })
   it('giá trị ước tính không lấy nhầm giá đóng mới', () => {
     expect(mapProposal({ name: 'X', metadata: { shipinfo: { nb_price: 'USD 5' } } }, refs).proposal).not.toHaveProperty('estimated_value')
   })

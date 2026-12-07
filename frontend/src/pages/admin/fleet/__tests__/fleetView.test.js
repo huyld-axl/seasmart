@@ -50,10 +50,10 @@ describe('fleetView', () => {
     ])
   })
 
-  it('đủ 66 trường của tàu, không trùng', () => {
+  it('đủ 73 trường của tàu, không trùng', () => {
     const labels = vesselSections(vessel).flatMap((s) => s.fields.map((f) => f[0]))
-    expect(labels).toHaveLength(66)
-    expect(new Set(labels).size).toBe(66)
+    expect(labels).toHaveLength(73)
+    expect(new Set(labels).size).toBe(73)
   })
 
   it('ngày hiện DD/MM/YYYY; form giữ chuỗi ngày và gửi lại nguyên', () => {
@@ -77,7 +77,7 @@ describe('fleetView', () => {
 
   it('đếm trường đã điền, bỏ qua cờ luôn có giá trị', () => {
     const engine = vesselSections(vessel).find((s) => s.key === 'eng')
-    expect(countFilled(engine)).toEqual({ done: 1, total: 13 })
+    expect(countFilled(engine)).toEqual({ done: 1, total: 14 })
   })
 
   it('đối tác: tình trạng theo is_active', () => {

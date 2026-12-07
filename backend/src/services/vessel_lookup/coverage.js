@@ -18,13 +18,15 @@ const SHIPINFO = {
   mapped: [
     'official_number', 'ex_names', 'maiden_name', 'comm', 'tonnage', 'dimensions', 'home_port', 'propeller', 'other_engine', 'teu', 'teu_14',
     'speed', 'scrubber', 'ice_class', 'ship_design', 'nb_price', 'holds', 'reefer', 'liquid', 'tank_cap', 'gear', 'lifting', 'boiler', 'crew_nat', 'scrap',
+    // Chốt khi chưa có dữ liệu thật: đọc dạng chữ, giữ nguyên cách nguồn ghi (map.js, hàm loose).
+    'ore', 'cars', 'fuel', 'grain', 'trucks', 'ref_cap', 'stern_thruster',
   ],
   // Hiện ở thẻ Thông tin nguồn ngoài của trang chi tiết tàu (source_info.js).
   shown: ['pics', 'eta', 'sisters', 'owners', 'h_owners', 'h_names', 'h_flags', 'detentions', 'sanctions', 'black_list', 'reg_parsed'],
   // Cố ý bỏ: lỗi kỹ thuật của nguồn, bản thô trùng với reg_parsed.
   ignored: ['devs', 'reg_data_raw'],
   // Đã biết tên nhưng chưa từng thấy dữ liệu thật nên chưa biết dạng: chờ kết quả quét rồi mới đọc.
-  pending: ['ore', 'cars', 'fuel', 'grain', 'trucks', 'ref_cap', 'stern_thruster'],
+  pending: [],
 }
 
 const META_KNOWN = ['shipinfo', '_sources', '_crawled_at', 'hifleet_list', 'hifleet_detail']

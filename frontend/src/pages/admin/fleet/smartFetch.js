@@ -9,6 +9,7 @@ export const SMART_FIELDS = [
   'shipyard', 'hull_number', 'ship_design', 'delivery_date', 'last_dry_dock', 'next_dry_dock',
   'gross_tonnage', 'net_tonnage', 'deadweight', 'length_overall', 'breadth', 'depth', 'draft', 'teu', 'service_speed', 'passenger_capacity', 'crew_capacity',
   'teu_14', 'reefer_capacity', 'liquid_capacity', 'hold_count', 'tank_capacity', 'cargo_gear', 'boiler_info',
+  'grain_capacity', 'ore_capacity', 'reefer_cargo_capacity', 'car_capacity', 'truck_capacity', 'fuel_capacity', 'stern_thruster',
   'newbuild_price', 'crew_nationality', 'service_note',
   'engine_power_kw', 'engine_type', 'engine_maker', 'engine_model', 'engine_rpm', 'propulsion_type',
   'aux_engine_count', 'aux_engine_power_kw', 'aux_engine_info', 'thruster_power_kw', 'voltage_system', 'dp_class',

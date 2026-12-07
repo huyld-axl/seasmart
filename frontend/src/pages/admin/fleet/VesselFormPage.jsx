@@ -66,11 +66,11 @@ const SECTIONS = [
     desc: 'GRT, DWT đi vào CV. Để trống thì ô tương ứng trong CV xuất ra sẽ trống.',
     fields: ['gross_tonnage', 'net_tonnage', 'deadweight', 'length_overall', 'breadth', 'depth', 'draft', 'service_speed', 'passenger_capacity', 'crew_capacity'],
   },
-  { key: 'cargo', title: 'Hàng hoá', fields: ['teu', 'teu_14', 'reefer_capacity', 'liquid_capacity', 'hold_count', 'tank_capacity', 'cargo_gear'] },
+  { key: 'cargo', title: 'Hàng hoá', fields: ['teu', 'teu_14', 'reefer_capacity', 'liquid_capacity', 'hold_count', 'grain_capacity', 'ore_capacity', 'reefer_cargo_capacity', 'car_capacity', 'truck_capacity', 'tank_capacity', 'fuel_capacity', 'cargo_gear'] },
   {
     key: 'eng',
     title: 'Máy và thiết bị',
-    fields: ['engine_power_kw', 'engine_type', 'dp_class', 'engine_maker', 'engine_model', 'engine_rpm', 'propulsion_type', 'thruster_power_kw', 'aux_engine_count', 'aux_engine_power_kw', 'voltage_system', 'aux_engine_info', 'boiler_info'],
+    fields: ['engine_power_kw', 'engine_type', 'dp_class', 'engine_maker', 'engine_model', 'engine_rpm', 'propulsion_type', 'thruster_power_kw', 'stern_thruster', 'aux_engine_count', 'aux_engine_power_kw', 'voltage_system', 'aux_engine_info', 'boiler_info'],
   },
   { key: 'mgmt', title: 'Quản lý', fields: ['ship_owner_id', 'technical_manager', 'commercial_manager', 'estimated_value', 'newbuild_price', 'crew_nationality'] },
   { key: 'notes', title: 'Ghi chú', fields: ['notes'] },
@@ -85,6 +85,8 @@ const FIELD_LABELS = {
   classification_society: 'Tổ chức đăng kiểm', status: 'Trạng thái', class_status: 'Trạng thái đăng kiểm',
   class_number: 'Số đăng kiểm', class_notation: 'Ký hiệu cấp tàu', solas_category: 'Loại tàu theo SOLAS', trade_area: 'Vùng hoạt động', ice_class: 'Cấp băng', ship_design: 'Mẫu thiết kế', teu: 'Sức chở container', service_speed: 'Tốc độ', has_scrubber: 'Scrubber',
   teu_14: 'TEU ở 14 tấn', reefer_capacity: 'Chỗ container lạnh', liquid_capacity: 'Sức chở hàng lỏng', hold_count: 'Số hầm hàng', tank_capacity: 'Dung tích két',
+  grain_capacity: 'Sức chở hạt', ore_capacity: 'Sức chở quặng', reefer_cargo_capacity: 'Sức chở hàng lạnh', car_capacity: 'Sức chở ô tô', truck_capacity: 'Sức chở xe tải',
+  fuel_capacity: 'Dung tích nhiên liệu', stern_thruster: 'Chân vịt đuôi',
   cargo_gear: 'Cẩu và thiết bị làm hàng', boiler_info: 'Mô tả nồi hơi', newbuild_price: 'Giá đóng mới', crew_nationality: 'Quốc tịch thuyền viên trên tàu',
   service_note: 'Ghi chú hoạt động',
   shipyard: 'Nhà máy đóng', hull_number: 'Số thân tàu', delivery_date: 'Ngày bàn giao', last_dry_dock: 'Lên đà gần nhất', next_dry_dock: 'Lên đà kế tiếp',
@@ -551,8 +553,26 @@ function VesselForm({ vessel }) {
             <Form.Item name="hold_count" label={label('hold_count', 'Số hầm hàng')} className={cn('hold_count', 'sf-c6')}>
               <NumberInput min={0} max={100} precision={0} controls={false} style={{ width: '100%' }} suffix="hầm" />
             </Form.Item>
+            <Form.Item name="grain_capacity" label={label('grain_capacity', <>Sức chở hạt<span className="sf-opt">Grain</span></>)} className={cn('grain_capacity', 'sf-c4')}>
+              <Input maxLength={100} placeholder="Ví dụ 65.000 m³" />
+            </Form.Item>
+            <Form.Item name="ore_capacity" label={label('ore_capacity', <>Sức chở quặng<span className="sf-opt">Ore</span></>)} className={cn('ore_capacity', 'sf-c4')}>
+              <Input maxLength={100} placeholder="Ví dụ 58.000 t" />
+            </Form.Item>
+            <Form.Item name="reefer_cargo_capacity" label={label('reefer_cargo_capacity', <>Sức chở hàng lạnh<span className="sf-opt">Hầm lạnh</span></>)} className={cn('reefer_cargo_capacity', 'sf-c4')}>
+              <Input maxLength={100} placeholder="Ví dụ 4.500 m³" />
+            </Form.Item>
+            <Form.Item name="car_capacity" label={label('car_capacity', <>Sức chở ô tô<span className="sf-opt">Tàu Ro-Ro, PCTC</span></>)} className={cn('car_capacity', 'sf-c6')}>
+              <Input maxLength={100} placeholder="Ví dụ 6.500 xe" />
+            </Form.Item>
+            <Form.Item name="truck_capacity" label={label('truck_capacity', <>Sức chở xe tải<span className="sf-opt">Tàu Ro-Ro</span></>)} className={cn('truck_capacity', 'sf-c6')}>
+              <Input maxLength={100} placeholder="Ví dụ 200 xe" />
+            </Form.Item>
             <Form.Item name="tank_capacity" label={label('tank_capacity', <>Dung tích két<span className="sf-opt">Mỗi loại két một dòng</span></>)} className={cn('tank_capacity', 'sf-c12')}>
               <Input.TextArea autoSize={{ minRows: 2, maxRows: 6 }} maxLength={500} placeholder={'Ví dụ\nFuel oil: 14.017,90 m³\nFresh water: 1.052,10 m³'} />
+            </Form.Item>
+            <Form.Item name="fuel_capacity" label={label('fuel_capacity', <>Dung tích nhiên liệu<span className="sf-opt">Mỗi loại một dòng</span></>)} className={cn('fuel_capacity', 'sf-c12')}>
+              <Input.TextArea autoSize={{ minRows: 1, maxRows: 4 }} maxLength={300} placeholder={'Ví dụ\nHFO: 3.200 m³\nMDO: 450 m³'} />
             </Form.Item>
             <Form.Item name="cargo_gear" label={label('cargo_gear', 'Cẩu và thiết bị làm hàng')} className={cn('cargo_gear', 'sf-c12')}>
               <Input.TextArea autoSize={{ minRows: 2, maxRows: 6 }} maxLength={500} placeholder="Ví dụ 4x cẩu SWL 30 t" />
@@ -580,11 +600,14 @@ function VesselForm({ vessel }) {
             <Form.Item name="engine_rpm" label={label('engine_rpm', 'Vòng quay máy chính')} className={cn('engine_rpm', 'sf-c4')}>
               <NumberInput min={0} max={30000} precision={0} controls={false} style={{ width: '100%' }} suffix="v/ph" />
             </Form.Item>
-            <Form.Item name="propulsion_type" label={label('propulsion_type', 'Kiểu chân vịt')} className={cn('propulsion_type', 'sf-c6')}>
+            <Form.Item name="propulsion_type" label={label('propulsion_type', 'Kiểu chân vịt')} className={cn('propulsion_type', 'sf-c12')}>
               <Input maxLength={300} placeholder="Ví dụ 1 FIXED PITCH" />
             </Form.Item>
             <Form.Item name="thruster_power_kw" label={label('thruster_power_kw', <>Công suất chân vịt mũi<span className="sf-opt">Thruster</span></>)} className={cn('thruster_power_kw', 'sf-c6')} rules={vesselRules.positive('Công suất chân vịt mũi', 100000)}>
               <NumberInput min={0} controls={false} style={{ width: '100%' }} suffix="kW" />
+            </Form.Item>
+            <Form.Item name="stern_thruster" label={label('stern_thruster', <>Chân vịt đuôi<span className="sf-opt">Stern thruster</span></>)} className={cn('stern_thruster', 'sf-c6')}>
+              <Input maxLength={200} placeholder="Ví dụ 1x 1.500 kW" />
             </Form.Item>
             <Form.Item name="aux_engine_count" label={label('aux_engine_count', 'Số máy phụ')} className={cn('aux_engine_count', 'sf-c4')}>
               <NumberInput min={0} max={50} precision={0} controls={false} style={{ width: '100%' }} suffix="máy" />

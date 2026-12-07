@@ -24,6 +24,27 @@ function para(value, max) {
   return out ? out.slice(0, max) : null
 }
 
+// Trường chưa từng thấy dữ liệu thật (hạt, quặng, xe, nhiên liệu, chân vịt đuôi…): giữ nguyên cách nguồn ghi thành chữ, dạng nào cũng nhận.
+// Số 0 coi như nguồn không có số liệu. Danh sách: mỗi mục một dòng. Đối tượng: mỗi khoá một dòng "khoá: giá trị".
+function loose(value, max) {
+  const line = (item) => {
+    if (item === null || item === undefined || item === '' || item === 0) return null
+    if (typeof item === 'boolean') return item ? 'Có' : 'Không'
+    if (typeof item === 'number') return String(item)
+    if (typeof item === 'string') return para(item, max)
+    if (Array.isArray(item)) return item.map(line).filter(Boolean).join('\n') || null
+    if (typeof item === 'object') {
+      return Object.entries(item).map(([key, inner]) => {
+        const out = line(inner)
+        return out ? `${key}: ${out.replace(/\n/g, ', ')}` : null
+      }).filter(Boolean).join('\n') || null
+    }
+    return null
+  }
+  const out = line(value)
+  return out ? out.slice(0, max) : null
+}
+
 // Số đầu tiên trong chữ ("Number of holds: 11", "1000 teu"); nguồn trả số thì dùng luôn.
 function firstNumber(value) {
   if (typeof value === 'number') return value
@@ -272,6 +293,12 @@ function mapProposal(raw = {}, refs = {}) {
     liquid_capacity: positive(info.liquid, 5000000),
     hold_count: count(firstNumber(info.holds), 100) || null,
     tank_capacity: para(typeof info.tank_cap === 'string' ? info.tank_cap.split(/;\s*/).join('\n') : null, 500),
+    grain_capacity: loose(info.grain, 100),
+    ore_capacity: loose(info.ore, 100),
+    reefer_cargo_capacity: loose(info.ref_cap, 100),
+    car_capacity: loose(info.cars, 100),
+    truck_capacity: loose(info.trucks, 100),
+    fuel_capacity: loose(info.fuel, 300),
     cargo_gear: para([info.gear, info.lifting].filter((item) => typeof item === 'string' && item.trim()).join('\n'), 500),
     // Tốc độ thiết kế (hải lý/giờ), không phải tốc độ hiện tại trong `eta`.
     service_speed: positive(first(raw.service_speed, info.speed), 60),
@@ -290,6 +317,7 @@ function mapProposal(raw = {}, refs = {}) {
     aux_engine_info: para(info.other_engine, 500),
     boiler_info: para(info.boiler, 500),
     thruster_power_kw: positive(raw.thruster_power_kw, 100000),
+    stern_thruster: loose(info.stern_thruster, 200),
     voltage_system: text(raw.voltage_system, 50),
     dp_class: mapDpClass(raw.dp_class),
     has_boiler: flag(raw.has_boiler),

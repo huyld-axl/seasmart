@@ -27,6 +27,7 @@ Tự động: backend 687 test, frontend 530 test (commit 4c93ba5). Trên app de
 | A7 | Lấy thông minh lần hai cùng IMO trong 2 phút | Dùng bản đã lưu, không báo phải chờ | Chưa thử |
 | A8 | Lấy thông minh IMO khác ngay sau A7 | Ô IMO báo phải chờ hết 2 phút; nút tắt | Chưa thử |
 | A9 | Lấy thông minh IMO nguồn không có | Dải vàng "Nguồn bên ngoài không có tàu IMO …"; nhập tay được | Chưa thử |
+| A11 | Lấy thông minh tàu nguồn có sức chở hạt, quặng, ô tô, nhiên liệu, chân vịt đuôi | Các ô Sức chở hạt / quặng / hàng lạnh / ô tô / xe tải, Dung tích nhiên liệu (mỗi loại một dòng), Chân vịt đuôi điền đúng chữ của nguồn; lưu xong trang chi tiết hiện đủ | Đạt (app dev 07/12, bản tra dựng tay; 1440px và 375px) |
 | A10 | "Lưu & thêm tàu khác" sau A1 | Lưu xong form về trống, khối Thông tin nguồn ngoài về trạng thái nhắc nhập IMO | Chưa thử |
 
 ## B. Sửa tàu
@@ -53,6 +54,7 @@ Tự động: backend 687 test, frontend 530 test (commit 4c93ba5). Trên app de
 | C5 | Tàu chị em chưa có, bấm Thêm tàu | Form thêm mở với Tên, IMO, MMSI điền sẵn | Chưa thử |
 | C6 | Bấm "Dùng làm ảnh tàu" | Ảnh nguồn thành ảnh tàu; nút đổi thành "Thay ảnh tàu bằng ảnh này" | Đạt trên DB dev 04/12 |
 | C7 | XEM mở tab Thông tin nguồn ngoài | Xem được; không có nút Dùng làm ảnh tàu, Thêm tàu | Chưa thử |
+| C9 | Tàu có ghi nhận giữ tàu / trừng phạt | Tên trường thường gặp hiện tiếng Việt (Cảng, Ngày, Số khiếm khuyết…); tên lạ giữ như nguồn | Đạt phần nhãn (test tự động); chưa thấy dữ liệu thật |
 | C8 | XEM gọi `POST /vessels/:id/photo/from-source` | 403 | Chưa thử |
 
 ## D. Ràng buộc ảnh từ nguồn (máy chủ)

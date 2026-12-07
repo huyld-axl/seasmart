@@ -28,6 +28,16 @@ const num = (value, unit) => (value === null || value === undefined ? null : `${
 const ROLE = { 0: 'Chủ tàu', 1: 'Quản lý' }
 const role = (code) => (code === null || code === undefined ? null : ROLE[code] || 'Vai trò khác')
 const RECORD_KIND = { detentions: 'Giữ tàu', sanctions: 'Trừng phạt', black_list: 'Danh sách đen' }
+// Tên trường thường gặp của giữ tàu / trừng phạt / danh sách đen. Nguồn chưa từng trả dữ liệu thật nên đây là phỏng đoán theo tên:
+// tên khác giữ nguyên như nguồn ghi.
+const RECORD_LABELS = {
+  port: 'Cảng', country: 'Nước', date: 'Ngày', inspection_date: 'Ngày kiểm tra', detention_date: 'Ngày giữ', detained: 'Ngày giữ', release_date: 'Ngày thả',
+  released: 'Ngày thả', days: 'Số ngày bị giữ', duration: 'Thời gian', deficiencies: 'Số khiếm khuyết', authority: 'Cơ quan', mou: 'Tổ chức PSC',
+  reason: 'Lý do', grounds: 'Lý do', type: 'Loại', name: 'Tên', program: 'Chương trình', programme: 'Chương trình', list: 'Danh sách',
+  source: 'Nguồn', listed: 'Ngày đưa vào', since: 'Từ ngày', until: 'Đến ngày', status: 'Trạng thái', note: 'Ghi chú', notes: 'Ghi chú',
+  description: 'Mô tả', url: 'Đường dẫn', link: 'Đường dẫn',
+}
+const recordLabel = (key) => (key ? RECORD_LABELS[String(key).toLowerCase()] || key : 'Nội dung')
 
 // Danh sách rỗng vẫn hiện đủ cột: một dòng mà mọi ô là "Chưa có".
 const orEmptyRow = (items, labels) => (items.length ? items : [{ id: 'empty', title: 'Chưa có', fields: labels.map((label) => [label, null]) }])
@@ -105,7 +115,7 @@ export function sourceSections(input, { photo = null, onAddSister = null } = {})
       keepEmpty: true,
       // Chưa có ghi nhận nào: mỗi loại một dòng "Chưa có". Có ghi nhận: cột theo đúng tên trường của nguồn.
       items: records.length
-        ? records.map((item, index) => ({ id: index, title: RECORD_KIND[item.kind], fields: [['Loại', RECORD_KIND[item.kind]], ...item.fields.map(([label, value]) => [label || 'Nội dung', value])] }))
+        ? records.map((item, index) => ({ id: index, title: RECORD_KIND[item.kind], fields: [['Loại', RECORD_KIND[item.kind]], ...item.fields.map(([label, value]) => [recordLabel(label), value])] }))
         : Object.values(RECORD_KIND).map((kind) => ({ id: kind, title: kind, fields: [['Loại', kind], ['Nội dung', null]] })),
     },
     {

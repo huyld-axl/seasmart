@@ -26,11 +26,11 @@ describe('khối Thông tin nguồn ngoài', () => {
     expect(byKey['src-register'].fields).toEqual([['Hồ sơ đăng kiểm', null, 12]])
   })
   it('có dữ liệu: đếm đúng, không còn dòng "Chưa có"', () => {
-    const data = { found: true, sisters: [{ imo: '9619919', name: 'MAJESTIC MAERSK', mmsi: null, type: 'CONTAINER SHIP', vessel_id: null }], records: { detentions: [[['port', 'Rotterdam']]] } }
+    const data = { found: true, sisters: [{ imo: '9619919', name: 'MAJESTIC MAERSK', mmsi: null, type: 'CONTAINER SHIP', vessel_id: null }], records: { detentions: [[['port', 'Rotterdam'], ['WeirdKey', 'x'], ['', 'y']]] } }
     const byKey = Object.fromEntries(sourceSections(data).map((section) => [section.key, section]))
     expect(byKey['src-sisters'].countLabel).toBe('1 tàu')
     expect(byKey['src-sisters'].items).toHaveLength(1)
-    expect(byKey['src-records'].items[0].fields).toEqual([['Loại', 'Giữ tàu'], ['port', 'Rotterdam']])
+    expect(byKey['src-records'].items[0].fields).toEqual([['Loại', 'Giữ tàu'], ['Cảng', 'Rotterdam'], ['WeirdKey', 'x'], ['Nội dung', 'y']])
     expect(byKey).not.toHaveProperty('src-photo')
   })
 })

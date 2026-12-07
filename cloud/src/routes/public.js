@@ -115,8 +115,10 @@ async function findVessel(imo, visitor) {
   const source = getSource()
   if (!source) {
     const { rows: [row] } = await pool.query('SELECT imo_number, ship_name, ship_type, ship_type_group, flag_name FROM ship_catalog WHERE imo_number = $1', [imo])
-    if (!row) throw fail(503, 'unavailable', 'Tra cứu tàu đang tạm dừng. Anh chị thử lại sau.')
-    return fromCatalog(row)
+    if (row) return fromCatalog(row)
+    const { rows: [{ seeded }] } = await pool.query('SELECT EXISTS (SELECT 1 FROM ship_catalog) AS seeded')
+    if (!seeded) throw fail(503, 'unavailable', 'Tra cứu tàu đang tạm dừng. Anh chị thử lại sau.')
+    return null
   }
 
   const { rows: [{ calls }] } = await pool.query(`SELECT COUNT(*)::int AS calls FROM public_lookup WHERE day = ${TODAY} AND from_source`)

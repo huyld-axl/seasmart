@@ -115,6 +115,8 @@ describe('GET /public/vessels/:imo', () => {
     const res = await lookup('9000039', '10.9.4.1')
     expect(res.statusCode).toBe(200)
     expect(res.json().vessel).toMatchObject({ name: 'CATALOG SHIP', type: 'Container Ship', flag: 'Viet Nam', deadweight: null })
+    expect((await lookup('9000053', '10.9.4.1')).statusCode).toBe(404)
+    await pool().query('TRUNCATE ship_catalog CASCADE')
     expect((await lookup('9000053', '10.9.4.1')).statusCode).toBe(503)
   })
 })

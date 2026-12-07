@@ -21,6 +21,8 @@ export const vesselApi = {
   // Nguồn ngoài có thể mất tới một phút nên nới giới hạn chờ (mặc định của client là 15 giây).
   lookup: (imo) => api.get(`/admin/master/vessels/lookup/${imo}`, { timeout: 70000 }).then((r) => r.data),
   lookupStatus: () => api.get('/admin/master/vessels/lookup-status').then((r) => r.data),
+  // Thẻ Thông tin nguồn ngoài: lần tra IMO gần nhất của tàu (chỉ đọc bản đã lưu, không gọi nguồn ngoài).
+  source: (id) => api.get(`/admin/master/vessels/${id}/source`).then((r) => r.data),
 }
 // Thêm nhanh loại tàu ngay trong form tàu (cần quyền catalog.update).
 export const vesselTypeApi = {
@@ -37,6 +39,18 @@ export const shipOwnerApi = {
     form.append('file', file)
     return api.post('/admin/master/ship-owners/scan-card', form, { timeout: 120000 }).then((r) => r.data)
   },
+}
+
+// Ảnh tàu: lấy dạng blob (cần token), tải lên bằng multipart field "file", hoặc để máy chủ tải ảnh của lần tra IMO gần nhất.
+export const vesselPhotoApi = {
+  get: (id, size = 'full') => api.get(`/admin/master/vessels/${id}/photo`, { params: { size }, responseType: 'blob' }).then((r) => r.data),
+  upload: (id, file) => {
+    const form = new FormData()
+    form.append('file', file)
+    return api.post(`/admin/master/vessels/${id}/photo`, form).then((r) => r.data)
+  },
+  fromSource: (id) => api.post(`/admin/master/vessels/${id}/photo/from-source`, {}, { timeout: 40000 }).then((r) => r.data),
+  remove: (id) => api.delete(`/admin/master/vessels/${id}/photo`).then((r) => r.data),
 }
 
 // Logo công ty đối tác: ảnh cần token nên lấy dạng blob, tải lên bằng multipart field "file".

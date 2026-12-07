@@ -29,9 +29,10 @@ export default function InfoTable({ fields, pairs = 2 }) {
       <colgroup><col className="ds-info__lc" /><col />{pairs === 2 && <><col className="ds-info__lc" /><col /></>}</colgroup>
       <tbody>
         {toRows(fields, pairs).map((row, i) => (row.sub ? (
-          <tr key={`sub-${row.sub}`} className="ds-info__sub"><th colSpan={pairs * 2} scope="colgroup">{row.sub}</th></tr>
+          <tr key={`sub-${i}-${row.sub}`} className="ds-info__sub"><th colSpan={pairs * 2} scope="colgroup">{row.sub}</th></tr>
         ) : (
-          <tr key={row.cells.map((c) => c[0]).join('|') || i}>
+          // Có số dòng trong key: cùng một nhãn có thể lặp ở nhiều nhóm (hồ sơ đăng kiểm của nguồn ngoài).
+          <tr key={`${i}-${row.cells.map((c) => c[0]).join('|')}`}>
             {row.cells.map(([label, value], j) => [
               <th key={`l${j}`} scope="row">{label}</th>,
               <td key={`v${j}`} colSpan={row.cells.length === 1 && span > 1 ? span : undefined}>{show(value)}</td>,
@@ -47,10 +48,11 @@ export default function InfoTable({ fields, pairs = 2 }) {
 // Cột trống ở mọi dòng thì bỏ. Điện thoại: mỗi bản ghi thành một InfoTable có tiêu đề.
 // actions (nút liên hệ nhanh) chỉ hiện ở thẻ điện thoại; trên bảng mỗi ô liên hệ đã có nút riêng.
 // items: [{ title, tags?, actions?, fields }]
-export function InfoList({ items }) {
+// keepEmpty: giữ cả cột trống ở mọi dòng (khối phải luôn hiện đủ trường, ví dụ thông tin nguồn ngoài của tàu).
+export function InfoList({ items, keepEmpty = false }) {
   const labels = []
   for (const item of items) for (const [label] of item.fields) if (!labels.includes(label)) labels.push(label)
-  const columns = labels.filter((label) => items.some((item) => filled(item.fields.find((f) => f[0] === label)?.[1])))
+  const columns = keepEmpty ? labels : labels.filter((label) => items.some((item) => filled(item.fields.find((f) => f[0] === label)?.[1])))
   const hasExtra = items.some((item) => item.tags?.length)
   const tags = (item) => item.tags?.map((tag) => <Tag key={tag} color={tag === 'Bảo lãnh' ? 'orange' : 'blue'}>{tag}</Tag>)
   return (

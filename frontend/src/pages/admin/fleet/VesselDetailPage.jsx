@@ -9,10 +9,11 @@ import { EmptyState, StatusTabs } from '../../../components/ds/Controls'
 import StatusBadge from '../../../components/ds/StatusBadge'
 import useToast from '../../../components/ds/useToast'
 import { vesselApi } from '../../../api/fleetApi'
-import { useFleetItem, useFleetMutations } from '../../../hooks/useFleet'
+import { useFleetItem, useFleetMutations, useVesselPhoto } from '../../../hooks/useFleet'
 import { useCan } from '../../../hooks/usePermission'
 import { useVoyageList } from '../../../hooks/useVoyages'
 import VesselCrewTab from './VesselCrewTab'
+import VesselSourceTab from './VesselSourceTab'
 import { VESSEL_STATUS_OPTIONS, vesselSections, filled } from './fleetView'
 import { Crumb, FleetTile } from './FleetParts'
 import { NotePanel, ReadLayout } from '../seafarers/ReadSections'
@@ -30,6 +31,7 @@ export default function VesselDetailPage() {
 
   const { data: vessel, isLoading, isError, refetch } = useFleetItem('vessels', vesselApi, id)
   const { save, remove, restore } = useFleetMutations(vesselApi)
+  const photo = useVesselPhoto(vessel)
   // Đang trên tàu đọc từ chuyến (mỗi chuyến một thuyền viên), không còn từ lịch sử đi tàu khai báo.
   const crew = useVoyageList({ vessel_id: id, tab: 'onboard', limit: 100 }, { enabled: !!vessel && can('voyage.view') })
 
@@ -60,9 +62,21 @@ export default function VesselDetailPage() {
   const missing = sections.flatMap((section) => section.fields).filter(([label, value]) => KEY_FIELDS.includes(label) && !filled(value)).map(([label]) => label)
   // Cùng khuôn màn thuyền viên và đối tác: mục lục bên trái, các khối đánh số bên phải. Ghi chú nằm ở đầu trang (NotePanel), không thành khối.
   const readSections = [
+    // Luôn có khối Ảnh tàu (chưa có ảnh thì ghi "Chưa có ảnh"), không ẩn.
+    {
+      key: 'photo',
+      title: 'Ảnh tàu',
+      countLabel: vessel.has_photo ? '1 ảnh' : '0 ảnh',
+      content: vessel.has_photo ? (
+        <figure className="fl-photo">
+          {photo ? <img src={photo} alt={`Ảnh tàu ${vessel.vessel_name}`} /> : <p className="fl-note">Đang tải ảnh…</p>}
+          <figcaption>{vessel.photo_source === 'vesselfinder' ? 'Ảnh: VesselFinder' : 'Ảnh do văn phòng tải lên'}</figcaption>
+        </figure>
+      ) : <p className="sf-ro__empty">Chưa có ảnh</p>,
+    },
     ...sections
       .filter((section) => section.key !== 'notes')
-      .map((section) => ({ ...section, fields: section.fields.map(([label, value, span, kind]) => [label, kind === 'mono' && filled(value) ? <span className="fl-mono">{value}</span> : value, span]) })),
+      .map((section) => ({ ...section, fields: section.fields.map(([label, value, span, kind]) => [label, filled(value) && kind === 'mono' ? <span className="fl-mono">{value}</span> : filled(value) && kind === 'pre' ? <span className="fl-pre">{value}</span> : value, span]) })),
     {
       key: 'usage',
       title: 'Đang được dùng ở',
@@ -142,6 +156,8 @@ export default function VesselDetailPage() {
   const tabs = [
     { value: 'overview', label: 'Tổng quan' },
     can('voyage.view') && { value: 'crew', label: 'Đội ngũ', count: crew.data?.counts?.onboard ?? onBoard.length },
+    // Luôn hiện (kể cả tàu chưa có IMO) để người dùng biết có thẻ này và cách lấy dữ liệu cho nó.
+    { value: 'source', label: 'Thông tin nguồn ngoài' },
   ].filter(Boolean)
   const description = [vessel.vessel_type_name, vessel.flag_name && `Cờ ${withFlag(vessel.flag_code, vessel.flag_name, vessel.flag_emoji)}`].filter(Boolean).join(' · ')
 
@@ -154,7 +170,7 @@ export default function VesselDetailPage() {
       <div className="crew-head">
         <div className="crew-head__person">
           <div className="crew-head__photo crew-head__photo--logo">
-            <FleetTile large />
+            <FleetTile large src={photo} />
           </div>
           <div className="crew-head__text">
             <div className="crew-head__titlerow">
@@ -201,6 +217,7 @@ export default function VesselDetailPage() {
       <StatusTabs tabs={tabs} value={tab} onChange={setTab} mobileLabel="Mục:" sticky />
       {tab === 'overview' && overview}
       {tab === 'crew' && <VesselCrewTab vessel={vessel} />}
+      {tab === 'source' && <VesselSourceTab vessel={vessel} />}
     </div>
   )
 }

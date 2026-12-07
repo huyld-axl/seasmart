@@ -40,6 +40,8 @@ function fakeDb({ cached = {}, vessel = null, gateAge = Infinity } = {}) {
       if (sql.includes('INSERT INTO vessel_lookup')) { state.upserts.push(params); return [[]] }
       if (sql.includes('FROM vessel_type')) return [TYPES]
       if (sql.includes('FROM country')) return [COUNTRIES]
+      if (sql.includes('FROM port')) return [[]]
+      if (sql.includes('FROM vessel WHERE deleted_at IS NULL AND imo_number IN')) return [[]]
       if (sql.includes('FROM vessel WHERE')) return [vessel ? [vessel] : []]
       throw new Error(`unexpected sql: ${sql}`)
     },

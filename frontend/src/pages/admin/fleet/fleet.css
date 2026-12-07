@@ -23,6 +23,15 @@
 
 .fl-head-meta { color: var(--muted); font-size: 12px; }
 .fl-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+/* Đoạn mô tả nhiều dòng của nguồn ngoài (nồi hơi, két, cẩu…): giữ xuống dòng. */
+.fl-pre { white-space: pre-line; }
+/* Ảnh tàu ở thẻ Thông tin nguồn ngoài (ảnh của VesselFinder, hiện thẳng từ link). */
+.fl-photo { margin: 0; }
+/* Khối Thông tin nguồn ngoài trong form tàu: các khối chỉ xem xếp dọc. */
+.fl-source { display: grid; gap: 12px; }
+.fl-note--top { margin: 0 0 12px; }
+.fl-photo img { display: block; width: 100%; max-width: 640px; max-height: 360px; border-radius: 8px; object-fit: cover; background: var(--surface-2, #f3f4f6); }
+.fl-photo figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 6px; color: var(--muted); font-size: 12px; }
 
 /* Danh sách liên quan ở cột phải: tàu, thuyền viên, bộ giấy. */
 .fl-rows { margin: 0; padding: 0; list-style: none; }

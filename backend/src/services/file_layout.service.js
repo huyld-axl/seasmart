@@ -118,11 +118,19 @@ async function relayoutPartner(db, id) {
   if (ref !== o.logo_path) await db.query('UPDATE ship_owner SET logo_path = ? WHERE id = ?', [ref, id])
 }
 
-// Lần đầu bật thư mục hồ sơ (máy có dữ liệu từ trước): xếp lại mọi thuyền viên và đối tác.
+async function relayoutVessel(db, id) {
+  const [[v]] = await db.query('SELECT id, vessel_name, imo_number, photo_path FROM vessel WHERE id = ?', [id])
+  if (!v?.photo_path) return
+  const ref = await place(db, v.photo_path, tree.vesselPhotoPath(v, extOf(fileStore.abs(v.photo_path), '.jpg')))
+  if (ref !== v.photo_path) await db.query('UPDATE vessel SET photo_path = ? WHERE id = ?', [ref, id])
+}
+
+// Lần đầu bật thư mục hồ sơ (máy có dữ liệu từ trước): xếp lại mọi thuyền viên, đối tác và ảnh tàu.
 async function enqueueAll(db = pool) {
   if (!fileStore.treeEnabled()) return
   await db.query('INSERT INTO file_relayout (owner_type, owner_id) SELECT \'seafarer\', id FROM seafarer WHERE deleted_at IS NULL ON CONFLICT DO NOTHING')
   await db.query('INSERT INTO file_relayout (owner_type, owner_id) SELECT \'partner\', id FROM ship_owner WHERE deleted_at IS NULL ON CONFLICT DO NOTHING')
+  await db.query('INSERT INTO file_relayout (owner_type, owner_id) SELECT \'vessel\', id FROM vessel WHERE deleted_at IS NULL AND photo_path IS NOT NULL ON CONFLICT DO NOTHING')
 }
 
 // Worker: lấy từng chủ trong hàng đợi, sắp lại. Lỗi một chủ thì để lại hàng đợi, lần sau thử tiếp.
@@ -133,6 +141,7 @@ async function processQueue(logger, db = pool) {
     try {
       if (row.owner_type === 'seafarer') await relayoutSeafarer(db, row.owner_id)
       else if (row.owner_type === 'partner') await relayoutPartner(db, row.owner_id)
+      else if (row.owner_type === 'vessel') await relayoutVessel(db, row.owner_id)
       await db.query('DELETE FROM file_relayout WHERE owner_type = ? AND owner_id = ? AND queued_at = ?', [row.owner_type, row.owner_id, row.queued_at])
     } catch (err) {
       logger?.warn?.({ err: err.message, owner: row.owner_type }, 'Chưa sắp được thư mục hồ sơ, thử lại sau')
@@ -168,4 +177,4 @@ async function filesOfSeafarer(db, id) {
   return out.map((f) => ({ ...f, path: tree.unique(f.path, taken) }))
 }
 
-module.exports = { filesOfSeafarer, enqueueAll, enqueue, processQueue, relayoutSeafarer, relayoutPartner, markSuperseded, cutDocument }
+module.exports = { filesOfSeafarer, enqueueAll, enqueue, processQueue, relayoutSeafarer, relayoutPartner, relayoutVessel, markSuperseded, cutDocument }

@@ -25,6 +25,20 @@ describe('fleet.service', () => {
     for (const key of ['tax_id', 'phone', 'fax', 'email', 'website', 'is_active']) expect(OWNER_COLUMNS).toContain(key)
   })
 
+  it('mọi trường Lấy thông minh đề xuất đều có cột ghi được', () => {
+    const { mapProposal } = require('../vessel_lookup/map')
+    const { proposal } = mapProposal({
+      name: 'A', imo_number: '9747613', mmsi: '538006748', call_sign: 'ABC1', inmarsat_number: '1', year_built: 2010, class_society: 'NK', lifecycle_status: 'In Service',
+      class_status: 'In Class', class_number: '1', class_notation: '1', solas_category: '1', trade_area: '1', shipyard: '1', hull_number: '1',
+      delivery_date: '2010-01-01', last_dry_dock: '2020-01-01', next_dry_dock: '2025-01-01', gross_tonnage: 1, deadweight: 1, passenger_capacity: 1, crew_capacity: 1,
+      engine_power_kw: 1, engine_type: '1', engine_maker: '1', engine_model: '1', engine_rpm: 1, propulsion_type: '1', aux_engine_count: 1, aux_engine_power_kw: 1,
+      thruster_power_kw: 1, voltage_system: '1', estimated_value: 1, scrubber: 'Installed', dp_class: 'DP1', has_boiler: true, has_refrigeration: true, manager_name: '1',
+      metadata: { shipinfo: { home_port: 'P', official_number: '1', other_engine: '1', teu: 1, speed: 1, ice_class: '1', ship_design: '1', tonnage: { nrt: 1 }, dimensions: { length_overall: 1, breadth: 1, depth: 1, draft: 1 }, ex_names: 'B' } },
+    }, { ports: [{ id: 1, name: 'P', country_id: null }] })
+    expect(Object.keys(proposal).length).toBeGreaterThan(45)
+    for (const key of Object.keys(proposal)) expect(VESSEL_COLUMNS).toContain(key)
+  })
+
   it('pickAllowed bỏ cột lạ và đổi chuỗi rỗng thành null', () => {
     expect(pickAllowed({ vessel_name: 'A', call_sign: '', id: 9, deleted_at: 'x' }, VESSEL_COLUMNS)).toEqual({ vessel_name: 'A', call_sign: null })
   })
@@ -159,5 +173,32 @@ describe('fleet.service: người liên hệ của đối tác', () => {
     await fleetService.updateOwner(pool, 5, { contacts: [{ name: 'An' }] })
     expect(pool.calls.filter((call) => call.sql.startsWith('UPDATE ship_owner')).map((call) => call.sql)).toEqual(['UPDATE ship_owner SET updated_at = NOW() WHERE id = ?'])
     expect(pool.calls.some((call) => call.sql.startsWith('DELETE FROM ship_owner_contact'))).toBe(true)
+  })
+})
+
+describe('ảnh tàu từ nguồn ngoài', () => {
+  const { downloadSourcePhoto } = require('../fleet.service')
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])
+  const ok = (body, headers = {}) => async () => ({ ok: true, headers: { get: (key) => headers[key] ?? null }, arrayBuffer: async () => body })
+  it('chỉ tải https từ máy chủ ảnh của nguồn, không theo chuyển hướng', async () => {
+    let options
+    const buffer = await downloadSourcePhoto('https://static.vesselfinder.net/ship-photo/1/1?v1', async (url, opts) => { options = opts; return ok(jpeg)() })
+    expect(buffer.equals(jpeg)).toBe(true)
+    expect(options.redirect).toBe('error')
+    await expect(downloadSourcePhoto('http://static.vesselfinder.net/a.jpg', ok(jpeg))).rejects.toMatchObject({ statusCode: 400 })
+    await expect(downloadSourcePhoto('https://evil.example/a.jpg', ok(jpeg))).rejects.toMatchObject({ statusCode: 400 })
+    await expect(downloadSourcePhoto('https://static.vesselfinder.net.evil.example/a.jpg', ok(jpeg))).rejects.toMatchObject({ statusCode: 400 })
+    await expect(downloadSourcePhoto('không phải link', ok(jpeg))).rejects.toMatchObject({ statusCode: 400 })
+  })
+  it('ảnh quá 5 MB hoặc nguồn lỗi thì báo, không lưu', async () => {
+    await expect(downloadSourcePhoto('https://static.vesselfinder.net/a', ok(jpeg, { 'content-length': String(6 * 1024 * 1024) }))).rejects.toMatchObject({ statusCode: 413 })
+    await expect(downloadSourcePhoto('https://static.vesselfinder.net/a', ok(Buffer.alloc(5 * 1024 * 1024 + 1)))).rejects.toMatchObject({ statusCode: 413 })
+    await expect(downloadSourcePhoto('https://static.vesselfinder.net/a', async () => ({ ok: false }))).rejects.toMatchObject({ statusCode: 502 })
+    await expect(downloadSourcePhoto('https://static.vesselfinder.net/a', async () => { throw new Error('offline') })).rejects.toMatchObject({ statusCode: 502 })
+  })
+  it('thư mục ảnh tàu theo tên và IMO', () => {
+    const tree = require('../../utils/readable_tree')
+    expect(tree.vesselPhotoPath({ id: 3, vessel_name: 'Maersk Mc-Kinney Moller', imo_number: '9619907' }, '.jpg')).toBe('Tàu/MAERSK MC-KINNEY MOLLER - IMO 9619907/Ảnh tàu.jpg')
+    expect(tree.vesselPhotoPath({ id: 3, vessel_name: 'Sà lan 1', imo_number: null }, '.png')).toBe('Tàu/SÀ LAN 1 - T3/Ảnh tàu.png')
   })
 })

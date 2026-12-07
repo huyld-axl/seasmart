@@ -56,6 +56,12 @@ function sentPath(seafarer, send) {
 
 const logoPath = (owner, ext) => `${partnerFolder(owner)}/Logo${ext}`
 
+// Tàu: Tàu/<TÊN TÀU> - IMO <số>/Ảnh tàu.<đuôi>. Tàu không có IMO thì thêm mã tàu để không trùng thư mục.
+function vesselFolder(v) {
+  return `Tàu/${clean(`${clean(v.vessel_name, 60).toUpperCase()} - ${v.imo_number ? `IMO ${v.imo_number}` : `T${v.id}`}`, 90)}`
+}
+const vesselPhotoPath = (vessel, ext) => `${vesselFolder(vessel)}/Ảnh tàu${ext}`
+
 // Cắt tên tệp (giữ đuôi) để cả đường dẫn dưới MAX_PATH ký tự.
 function fit(rel) {
   if (rel.length <= MAX_PATH) return rel
@@ -86,4 +92,4 @@ function unique(rel, taken) {
 
 const README = 'Thư mục này do Catoro quản lý.\r\n\r\nXem và copy thoải mái. Muốn thêm, sửa, xoá giấy tờ thì làm trong app Catoro.\r\nĐổi tên, di chuyển hoặc xoá tệp ở đây có thể làm Catoro không tìm thấy tệp.\r\n'
 
-module.exports = { clean, seafarerFolder, partnerFolder, certificatePath, photoPath, sentPath, logoPath, fit, unique, README, GROUPS }
+module.exports = { clean, seafarerFolder, partnerFolder, vesselFolder, certificatePath, photoPath, sentPath, logoPath, vesselPhotoPath, fit, unique, README, GROUPS }

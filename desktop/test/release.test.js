@@ -97,3 +97,18 @@ test('releases.json: liệt kê các bản còn giữ, mới nhất trước, g�
   assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'releases.json'), 'utf8')).releases[1].released_at, oldDate)
   fs.rmSync(dir, { recursive: true })
 })
+
+test('promote: bản sang kênh ổn định giữ nguyên mtime của bản beta (rsync mới gộp được hai kênh trên server)', () => {
+  const { copyKeepTime } = require('../scripts/release')
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rel-'))
+  const src = path.join(dir, 'Catoro-1.2.0-arm64.dmg')
+  const dst = path.join(dir, 'stable.dmg')
+  fs.writeFileSync(src, 'bộ cài')
+  const old = new Date('2026-12-08T04:09:21.345Z')
+  fs.utimesSync(src, old, old)
+  copyKeepTime(src, dst)
+  assert.strictEqual(fs.readFileSync(dst, 'utf8'), 'bộ cài')
+  assert.strictEqual(fs.statSync(dst).mtimeMs, fs.statSync(src).mtimeMs)
+  assert.strictEqual(Math.floor(fs.statSync(dst).mtimeMs / 1000), Math.floor(old.getTime() / 1000))
+  fs.rmSync(dir, { recursive: true })
+})

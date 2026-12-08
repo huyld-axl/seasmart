@@ -58,9 +58,6 @@
 [data-theme='harbor'] .app-shell__sider .app-shell__brand {
   border-bottom-color: rgb(255 255 255 / 0.08);
 }
-[data-theme='harbor'] .app-shell__sider .product-brand__mark {
-  background: #d9640b;
-}
 [data-theme='harbor'] .app-shell__sider .product-brand__name {
   color: #ffffff;
   font-family: var(--heading-font);

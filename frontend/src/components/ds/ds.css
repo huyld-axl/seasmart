@@ -420,7 +420,7 @@
 .ds-card:has(> .ds-toolbar) > .ds-toolbar,
 .ds-card:has(> .ds-toolbar) > .ds-table-foot { flex: none; }
 /* Dòng tiêu đề bảng (mọi bảng): nền --table-header, chữ navy (theme Table trong tokens.js), kẻ dọc đủ cao giữa các cột, vạch navy dưới. */
-.ant-table-wrapper .ant-table-thead > tr > th { padding-block: 10px; font-size: 12px; font-weight: 600; border-bottom: 2px solid var(--primary); }
+.ant-table-wrapper .ant-table-thead > tr > th { padding-block: 10px; font-size: 12px; font-weight: 600; border-bottom: 2px solid var(--table-header-text); }
 .ant-table-wrapper .ant-table-thead > tr > th + th { border-inline-start: 1px solid var(--border-strong); }
 .ant-table-wrapper .ant-table-thead > tr > th::before { display: none; }
 /* Cột thao tác: dính mép phải, kẻ trái tách khỏi dữ liệu. */
@@ -549,7 +549,7 @@
 /* Bảng chứng chỉ: rộng thì bảng, hẹp thì thẻ. Cùng kiểu bảng khoản của hợp đồng (ct-table): khung bo góc, đầu bảng nền xanh nhạt gạch chân đậm, kẻ dọc giữa các cột. */
 .ds-ctable { overflow: hidden; border: 1px solid var(--border-strong); border-radius: 16px; background: var(--surface); }
 .ds-ctable__table { width: 100%; border-collapse: collapse; }
-.ds-ctable__table th { height: 36px; padding: 8px 12px; border-bottom: 2px solid var(--primary); background: var(--table-header); color: var(--primary); font-size: 12px; font-weight: 500; text-align: left; white-space: nowrap; }
+.ds-ctable__table th { height: 36px; padding: 8px 12px; border-bottom: 2px solid var(--table-header-text); background: var(--table-header); color: var(--table-header-text); font-size: 12px; font-weight: 500; text-align: left; white-space: nowrap; }
 .ds-ctable__table th + th { border-left: 1px solid var(--border-strong); }
 .ds-ctable__table td { padding: 4px 12px; border-top: 1px solid var(--border); vertical-align: middle; }
 .ds-ctable__table td + td { border-left: 1px solid var(--border); }
@@ -1266,7 +1266,7 @@ button.ds-chips-stage__step:disabled { cursor: not-allowed; opacity: .5; }
   .ds-info-list { display: none; }
   .ds-info-cards { display: flex; flex-direction: column; gap: 10px; }
   .ds-info-card { overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-md); }
-  .ds-info-card__head { background: color-mix(in srgb, var(--primary) 14%, var(--surface)); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  .ds-info-card__head { background: var(--panel-head-bg); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--border); }
   .ds-info-card__head b { margin-right: auto; }
 }
 
@@ -1320,7 +1320,7 @@ button.ds-chips-stage__step:disabled { cursor: not-allowed; opacity: .5; }
    ô cao 28px, chữ 13px. Điện thoại giữ dạng sheet từ đáy như cũ. */
 @media (min-width: 1024px) {
   .ant-modal .ant-modal-container { overflow: hidden; padding: 0; border-radius: 12px; }
-  .ant-modal .ant-modal-header { margin: 0; padding: 10px 44px 10px 16px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--primary) 14%, var(--surface)); }
+  .ant-modal .ant-modal-header { margin: 0; padding: 10px 44px 10px 16px; border-bottom: 1px solid var(--border); background: var(--panel-head-bg); }
   .ant-modal .ant-modal-title { font-size: 15px; }
   .ant-modal .ant-modal-close { top: 8px; inset-inline-end: 10px; }
   .ant-modal .ant-modal-body { padding: 12px 16px; font-size: 13px; }

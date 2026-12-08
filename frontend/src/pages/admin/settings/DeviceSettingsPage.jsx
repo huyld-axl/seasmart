@@ -8,6 +8,7 @@ import useToast from '../../../components/ds/useToast'
 import api from '../../../api/client'
 import apiErrorText from '../../../utils/apiError'
 import PinCard from './PinCard'
+import ThemeSettingsCard from './ThemeSettingsCard'
 import { desktop, isDesktop, useDeviceSettings, useSaveDeviceSettings } from '../../../lib/desktop'
 
 const PROVIDERS = [
@@ -82,6 +83,8 @@ export default function DeviceSettingsPage() {
   const smtp = data.smtp || {}
   return (
     <div style={{ display: 'grid', gap: 16, maxWidth: 760 }}>
+      <ThemeSettingsCard />
+
       <Card title="Gửi email">
         <Radio.Group value={data.mailMode} onChange={(e) => setMode(e.target.value)} style={{ display: 'grid', gap: 12 }}>
           <Radio value="app">

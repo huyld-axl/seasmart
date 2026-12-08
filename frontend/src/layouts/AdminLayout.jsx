@@ -223,12 +223,13 @@ export default function AdminLayout() {
             { key: 'update', icon: <CloudDownloadOutlined />, label: 'Kiểm tra bản mới' },
             { type: 'divider' },
           ]
-        : []),
+        : [{ key: 'settings', icon: <SettingOutlined />, label: 'Cài đặt' }, { type: 'divider' }]),
       { key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất', danger: true },
     ],
     onClick: ({ key }) => {
       if (key === 'logout') signOut()
       if (key === 'device') navigate('/device-settings')
+      if (key === 'settings') navigate('/settings')
       if (key === 'update') desktop.checkUpdate()
     },
   }
@@ -260,7 +261,7 @@ export default function AdminLayout() {
                 <span className="app-shell__title-parent">{current.label} /</span> {currentTab.label}
               </>
             ) : (
-              current?.label || (pathname === '/device-settings' ? 'Cài đặt trên máy này' : 'Catoro')
+              current?.label || (pathname === '/device-settings' ? 'Cài đặt trên máy này' : pathname === '/settings' ? 'Cài đặt' : 'Catoro')
             )}
           </h1>
 

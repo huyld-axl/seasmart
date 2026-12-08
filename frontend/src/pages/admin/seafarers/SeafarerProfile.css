@@ -180,7 +180,7 @@
 /* Khung có bảng InfoTable ngay dưới tiêu đề (thông tin chung hợp đồng). */
 .crew-panel--table .crew-panel__head { padding: 8px 12px; border-bottom: 1px solid var(--border); }
 .crew-panel--table .crew-panel__title { font-size: 14px; }
-.crew-panel--table .crew-panel__head { background: color-mix(in srgb, var(--primary) 14%, var(--surface)); }
+.crew-panel--table .crew-panel__head { background: var(--panel-head-bg); }
 .sea-svc__body { padding: 12px; }
 @media (max-width: 639px) {
   .sea-svc .crew-panel__head .ant-btn { min-height: 40px; }
@@ -189,7 +189,7 @@
 /* Khung chung cho mọi khối / tab ở màn chi tiết và form: đầu khung nền nhấn, gọn; thân khung đệm nhỏ.
    Bảng (ds-ctable) đặt trong khung thì bỏ viền riêng, sát mép khung. */
 .crew-panel { border-radius: 12px; }
-.crew-panel__head { gap: 8px; min-height: 36px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--primary) 14%, var(--surface)); }
+.crew-panel__head { gap: 8px; min-height: 36px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--panel-head-bg); }
 .crew-panel__title { display: flex; align-items: baseline; gap: 8px; font-size: 14px; }
 .crew-panel__body { padding: 10px 12px; }
 .crew-panel__acts { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }

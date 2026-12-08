@@ -10,6 +10,7 @@ const fs = require('fs')
 const path = require('path')
 const crypto = require('crypto')
 const { spawn, execFile } = require('child_process')
+const { EventEmitter } = require('events')
 const { app, dialog } = require('electron')
 const { releasePublicKeyFile } = require('./paths')
 const { canonical } = require('./manifest')
@@ -158,32 +159,23 @@ async function installAndRestart(file, shown, version) {
   app.quit()
 }
 
-// Kiểm, hỏi, tải, cài. Trả về true khi app sắp thoát để bản mới chạy.
-// quiet (tự kiểm định kỳ): không báo "đang dùng bản mới nhất" và lỗi lúc kiểm; nhưng người dùng đã bấm
-// "Cập nhật ngay" thì lỗi tải / cài luôn được báo.
-async function runUpdate(window, { quiet = false, beforeInstall = null } = {}) {
+// Bản mới đã thấy khi kiểm (null: chưa có). Giao diện hiện mục nhỏ "Có bản cập nhật" ở sidebar, bấm vào mới cài
+// (giống app Claude Code): kiểm định kỳ không bật hộp thoại chặn người dùng nữa.
+const events = new EventEmitter()
+let available = null
+const availableInfo = () => (available ? { version: available.version, notes: available.notes, size: available.size, has_migrations: available.has_migrations } : null)
+function setAvailable(update) {
+  const before = available?.version || null
+  available = update || null
+  if ((available?.version || null) !== before) events.emit('available', availableInfo())
+}
+
+const sizeMb = (update) => Math.round((update.size || 0) / 1024 / 1024)
+
+// Tải và cài một bản đã kiểm. Trả về true khi app sắp thoát để bản mới chạy; lỗi luôn báo (người dùng đã bấm cập nhật).
+async function downloadAndInstall(window, update, beforeInstall) {
   let shown = null
   try {
-    const update = await checkForUpdate()
-    if (!update) {
-      if (!quiet) dialog.showMessageBox(window, { message: `Đang dùng bản mới nhất (${app.getVersion()}).` })
-      return false
-    }
-    const { response } = await dialog.showMessageBox(window, {
-      type: 'question',
-      buttons: ['Cập nhật ngay', 'Để sau'],
-      defaultId: 0,
-      cancelId: 1,
-      title: 'Có bản mới',
-      message: `Có bản mới Catoro ${update.version} (đang dùng ${app.getVersion()}) · tải ${Math.round(update.size / 1024 / 1024)} MB`,
-      // Ghi chú thay đổi (docs/catoro-ke-hoach-desktop-gd6.md 3.5, wireframe màn 1).
-      detail: [
-        update.notes ? `Có gì mới:\n${update.notes}` : '',
-        update.has_migrations ? 'Các máy trong văn phòng sẽ tạm không lưu được trong vài phút.' : '',
-        PLATFORM === 'linux' ? 'Ubuntu sẽ hỏi mật khẩu quản trị của máy để cài.' : 'App sẽ tự đóng và mở lại.',
-      ].filter(Boolean).join('\n\n'),
-    })
-    if (response !== 0) return false
     shown = progress.open(window)
     const title = `Đang tải Catoro ${update.version}…`
     shown.set({ title, done: 0, total: update.size })
@@ -197,10 +189,65 @@ async function runUpdate(window, { quiet = false, beforeInstall = null } = {}) {
     return true
   } catch (error) {
     shown?.close()
-    if (!quiet || shown) dialog.showErrorBox('Không cập nhật được', error.message)
-    else console.error(`Cập nhật: ${error.message}`)
+    dialog.showErrorBox('Không cập nhật được', error.message)
     return false
   }
+}
+
+// Kiểm bản mới.
+//   quiet (tự kiểm lúc mở app và mỗi 6 giờ): chỉ ghi nhận bản mới để giao diện hiện mục "Có bản cập nhật", không hỏi gì,
+//     lỗi mạng chỉ ghi log.
+//   không quiet (người dùng bấm "Kiểm tra bản mới"): hỏi có cập nhật ngay không, kèm ghi chú thay đổi.
+async function runUpdate(window, { quiet = false, beforeInstall = null } = {}) {
+  let update
+  try {
+    update = await checkForUpdate()
+  } catch (error) {
+    if (quiet) console.error(`Cập nhật: ${error.message}`)
+    else dialog.showErrorBox('Không cập nhật được', error.message)
+    return false
+  }
+  setAvailable(update)
+  if (quiet) return false
+  if (!update) {
+    dialog.showMessageBox(window, { message: `Đang dùng bản mới nhất (${app.getVersion()}).` })
+    return false
+  }
+  const { response } = await dialog.showMessageBox(window, {
+    type: 'question',
+    buttons: ['Cập nhật ngay', 'Để sau'],
+    defaultId: 0,
+    cancelId: 1,
+    title: 'Có bản mới',
+    message: `Có bản mới Catoro ${update.version} (đang dùng ${app.getVersion()}) · tải ${sizeMb(update)} MB`,
+    // Ghi chú thay đổi (docs/catoro-ke-hoach-desktop-gd6.md 3.5, wireframe màn 1).
+    detail: [
+      update.notes ? `Có gì mới:\n${update.notes}` : '',
+      update.has_migrations ? 'Các máy trong văn phòng sẽ tạm không lưu được trong vài phút.' : '',
+      PLATFORM === 'linux' ? 'Ubuntu sẽ hỏi mật khẩu quản trị của máy để cài.' : 'App sẽ tự đóng và mở lại.',
+    ].filter(Boolean).join('\n\n'),
+  })
+  if (response !== 0) return false
+  return downloadAndInstall(window, update, beforeInstall)
+}
+
+// Người dùng bấm mục "Có bản cập nhật": cài luôn, không hỏi lại. Riêng máy chính với bản có đổi dữ liệu thì hỏi một lần,
+// vì các máy nhân viên sẽ tạm không lưu được trong lúc cài.
+async function installAvailable(window, { beforeInstall = null } = {}) {
+  if (!available) return runUpdate(window, { beforeInstall })
+  const update = available
+  if (update.has_migrations && beforeInstall) {
+    const { response } = await dialog.showMessageBox(window, {
+      type: 'question',
+      buttons: ['Cập nhật ngay', 'Để sau'],
+      defaultId: 0,
+      cancelId: 1,
+      message: `Cập nhật lên Catoro ${update.version}?`,
+      detail: 'Bản này có đổi dữ liệu: các máy trong văn phòng sẽ tạm không lưu được trong vài phút. Nên chọn lúc ít người đang nhập liệu.',
+    })
+    if (response !== 0) return false
+  }
+  return downloadAndInstall(window, update, beforeInstall)
 }
 
 // Máy chính giữ bộ cài mới nhất của cả hai hệ điều hành để máy nhân viên tải qua mạng văn phòng, không cần internet
@@ -245,7 +292,9 @@ function serveInstaller(name, res) {
   fs.createReadStream(file).pipe(res)
 }
 
-// Máy nhân viên: cập nhật theo máy chính (wireframe màn 5). fetchFromMain(name) → Buffer qua mạng văn phòng (đã ghim).
+// Máy nhân viên: cập nhật theo máy chính (wireframe màn 5). Đây là trường hợp BẮT BUỘC duy nhất: máy chính đã lên bản có
+// giao thức khác (trả 426), máy này không nối được nữa cho tới khi cập nhật, nên vẫn hiện hộp thoại chỉ có nút "Cập nhật".
+// fetchFromMain(name) → Buffer qua mạng văn phòng (đã ghim).
 async function updateFromMain(window, fetchFromMain) {
   const manifest = JSON.parse((await fetchFromMain('latest.json')).toString('utf8'))
   if (!verifyManifest(manifest, fs.readFileSync(releasePublicKeyFile, 'utf8'))) throw new Error('Chữ ký bộ cài trên máy chính không hợp lệ, không cài')
@@ -273,4 +322,4 @@ async function updateFromMain(window, fetchFromMain) {
   }
 }
 
-module.exports = { setChannelSource, install, cleanupMacUpdate, PLATFORM, runUpdate, checkForUpdate, download, verifyManifest, mirrorInstallers, serveInstaller, updateFromMain }
+module.exports = { setChannelSource, install, cleanupMacUpdate, PLATFORM, runUpdate, installAvailable, availableInfo, events, checkForUpdate, download, verifyManifest, mirrorInstallers, serveInstaller, updateFromMain }

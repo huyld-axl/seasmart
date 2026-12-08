@@ -11,7 +11,7 @@ const { Readable } = require('stream')
 const { startDatabase, killNow, freePort, isRunning } = require('./db')
 const { backendEnv, runScript, startBackend } = require('./backend')
 const { cloudPublicKey } = require('./browser-login')
-const { runUpdate, mirrorInstallers, serveInstaller, updateFromMain, install, cleanupMacUpdate, PLATFORM, setChannelSource } = require('./updater')
+const { runUpdate, installAvailable, availableInfo, events: updateEvents, mirrorInstallers, serveInstaller, updateFromMain, install, cleanupMacUpdate, PLATFORM, setChannelSource } = require('./updater')
 const updateGuard = require('./update-guard')
 const { createBackup, restoreBackup, readManifest } = require('./backup')
 const { createUserBackup } = require('./user-backup')
@@ -597,6 +597,7 @@ async function main() {
   // macOS: menu app (Ẩn, Thoát ⌘Q) luôn hiện trên thanh menu của máy.
   Menu.setApplicationMenu(Menu.buildFromTemplate([...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []), { role: 'editMenu', label: 'Sửa' }]))
   cleanupMacUpdate()
+  updateEvents.on('available', (info) => mainWindow?.webContents.send('catoro:update-available', info))
   registerIpc({
     relaunch: () => {
       app.relaunch()
@@ -612,6 +613,9 @@ async function main() {
       if (path.dirname(file) === app.getPath('downloads') && /^(catoro|mcah)-bao-loi-[\d-]+\.txt$/.test(path.basename(file))) shell.showItemInFolder(file)
     },
     checkUpdate: () => runUpdate(mainWindow, staffMode ? {} : { beforeInstall }),
+    // Mục "Có bản cập nhật" ở sidebar: bản mới đã thấy (hoặc null) và nút cài.
+    updateStatus: () => availableInfo(),
+    installUpdate: () => installAvailable(mainWindow, staffMode ? {} : { beforeInstall }),
     lanStatus,
     // Có gì mới (docs/catoro-ke-hoach-desktop-gd6.md 3.5): ghi chú của bản đang chạy, gói kèm bộ cài.
     whatsNew: () => {

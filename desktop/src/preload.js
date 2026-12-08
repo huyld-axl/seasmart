@@ -36,6 +36,13 @@ contextBridge.exposeInMainWorld('catoro', {
   getSettings: call('get-settings'),
   saveSettings: call('save-settings'),
   checkUpdate: call('check-update'),
+  updateStatus: call('update-status'),
+  installUpdate: call('install-update'),
+  onUpdateAvailable: (fn) => {
+    const listener = (_event, info) => fn(info)
+    ipcRenderer.on('catoro:update-available', listener)
+    return () => ipcRenderer.removeListener('catoro:update-available', listener)
+  },
   lanStatus: call('lan-status'),
   whatsNew: call('whats-new'),
   whatsNewSeen: call('whats-new-seen'),

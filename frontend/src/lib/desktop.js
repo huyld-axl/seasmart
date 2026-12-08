@@ -13,6 +13,11 @@ export const desktop = {
   getSettings: () => bridge().getSettings(),
   saveSettings: (settings) => bridge().saveSettings(settings),
   checkUpdate: () => bridge().checkUpdate(),
+  // Bản mới đã thấy khi app tự kiểm ({ version, notes, size, has_migrations } hoặc null); bấm mục "Có bản cập nhật" thì cài.
+  // App bản cũ chưa có các hàm này: coi như không có bản mới.
+  updateStatus: () => bridge().updateStatus?.() ?? Promise.resolve(null),
+  installUpdate: () => bridge().installUpdate(),
+  onUpdateAvailable: (fn) => bridge().onUpdateAvailable?.(fn) ?? (() => {}),
   // Phiên (docs/catoro-ke-hoach-desktop-gd2.md 4.1): giao diện không giữ token; app gắn token khi chuyển tiếp /api.
   session: () => bridge().session(),
   onSessionChanged: (fn) => bridge().onSessionChanged(fn),

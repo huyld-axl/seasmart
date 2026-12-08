@@ -36,6 +36,7 @@ import OfflineRibbon from '../components/common/OfflineRibbon'
 import MainLinkRibbon from '../components/common/MainLinkRibbon'
 import WhatsNewRibbon from '../components/common/WhatsNew'
 import DesktopLock from '../components/common/DesktopLock'
+import UpdateAvailable from '../components/common/UpdateAvailable'
 import { desktop, isDesktop } from '../lib/desktop'
 
 // Trang có hướng dẫn trong app (public/guide/): hiện link Hướng dẫn trong menu, mở đúng bài hướng dẫn theo đường dẫn.
@@ -242,6 +243,11 @@ export default function AdminLayout() {
             <ProductBrand collapsed={collapsed} />
           </div>
           <SideNav sections={sections} current={current} currentTab={currentTab} collapsed={collapsed} guideHref={guide} />
+          {isDesktop() ? (
+            <div className="app-shell__sider-foot">
+              <UpdateAvailable collapsed={collapsed} />
+            </div>
+          ) : null}
         </aside>
       )}
 
@@ -300,6 +306,7 @@ export default function AdminLayout() {
         footer={
           // Ở ngăn kéo hiện luôn tài khoản và Đăng xuất, khỏi mở thêm menu avatar.
           <div className="app-shell__drawer-foot">
+            {isDesktop() ? <UpdateAvailable /> : null}
             <div className="app-shell__me">
               <span className="app-shell__avatar">{initialsOf(user?.email)}</span>
               <span className="app-shell__me-text">

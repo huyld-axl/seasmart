@@ -152,6 +152,8 @@ function registerIpc(hooks) {
   handle('get-settings', () => getSettings())
   handle('save-settings', (s) => saveSettings(checkSettings(s)))
   handle('check-update', () => hooks.checkUpdate())
+  handle('update-status', () => hooks.updateStatus())
+  handle('install-update', () => hooks.installUpdate())
   // Giai đoạn 3: trạng thái máy chính (thẻ trong Cài đặt trên máy này).
   handle('lan-status', () => hooks.lanStatus())
   handle('whats-new', () => hooks.whatsNew())

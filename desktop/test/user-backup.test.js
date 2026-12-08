@@ -116,3 +116,42 @@ test('sao lưu: giao diện không gửi được thư mục tuỳ ý, chỉ l�
   assert.throws(() => checkBackupConfig({ keep: 0 }), /Số bản/)
   assert.throws(() => checkBackupConfig({ googleDrive: '/tmp' }), /Google Drive/)
 })
+
+test('sao lưu: hằng tháng tính theo lịch, 31/1 sang cuối tháng 2', () => {
+  const { nextDueAt, isOverdue } = require('../src/user-backup')
+  const last = new Date(2026, 0, 31, 9, 0).toISOString()
+  assert.strictEqual(new Date(nextDueAt('monthly', last)).getDate(), 28)
+  assert.strictEqual(new Date(nextDueAt('monthly', last)).getMonth(), 1)
+  const mid = new Date(2026, 4, 15, 9, 0).toISOString()
+  assert.strictEqual(isDue({ schedule: 'monthly', lastOkAt: mid, now: new Date(2026, 5, 10).getTime() }), false)
+  assert.strictEqual(isDue({ schedule: 'monthly', lastOkAt: mid, now: new Date(2026, 5, 15, 9, 0).getTime() }), true)
+  // Quá hạn: qua hạn thêm 7 ngày (lịch tháng) mà chưa có bản nào.
+  assert.strictEqual(isOverdue({ schedule: 'monthly', lastOkAt: mid, now: new Date(2026, 5, 20).getTime() }), false)
+  assert.strictEqual(isOverdue({ schedule: 'monthly', lastOkAt: mid, now: new Date(2026, 5, 23).getTime() }), true)
+  assert.strictEqual(isOverdue({ schedule: 'off', lastOkAt: null, now: Date.now() }), false)
+})
+
+test('sao lưu: đổi nơi lưu / lịch ghi lịch sử ai đổi, bản cũ ở nơi cũ để nguyên', async () => {
+  const data = tmp()
+  const usb1 = tmp()
+  const usb2 = tmp()
+  const ub = createUserBackup({
+    stateFile: path.join(data, 'backup.json'),
+    dataDir: data,
+    snapshot: async (out) => {
+      fs.writeFileSync(out, 'zip')
+      return { files: 1, missing: 0, bytes: 3 }
+    },
+    log: {},
+  })
+  ub.configure({ dir: usb1, schedule: 'monthly' }, 'Huy')
+  await ub.run()
+  ub.configure({ dir: usb2 }, 'Lan')
+  ub.configure({ dir: usb2 }, 'Lan')
+  const s = ub.status()
+  assert.strictEqual(s.changedBy, 'Lan')
+  assert.deepStrictEqual(s.history.map((h) => [h.kind, h.by, h.to]), [['dir', 'Lan', usb2], ['dir', 'Huy', usb1], ['schedule', 'Huy', 'monthly']])
+  assert.strictEqual(s.history[0].from, usb1)
+  assert.strictEqual(fs.readdirSync(path.join(usb1, SUBDIR)).length, 1)
+  assert.ok(s.nextAt)
+})

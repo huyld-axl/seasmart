@@ -354,10 +354,12 @@ function startUserBackup(env) {
 }
 
 // Người đang đăng nhập là Quản trị viên (có quyền chỉ Quản trị viên mới có) — hỏi backend, không tin giao diện.
+// Trả tên người đó để ghi vào lịch sử đổi cài đặt sao lưu.
 async function requireAdmin() {
   const res = await apiGet('/api/v1/auth/me')
   const data = res.ok ? await res.json().catch(() => ({})) : {}
   if (!data.user?.permissions?.includes('role.manage')) throw new Error('Chỉ Quản trị viên được đổi cài đặt sao lưu')
+  return data.user.full_name || data.user.email || null
 }
 
 const backupHooks = {
@@ -368,15 +370,15 @@ const backupHooks = {
   },
   backupChooseDir: async () => {
     if (staffMode || !userBackup) throw new Error('Chỉ sao lưu được trên máy chính')
-    await requireAdmin()
+    const by = await requireAdmin()
     const r = await dialog.showOpenDialog(mainWindow, { title: 'Chọn nơi sao lưu (USB, ổ cứng rời, Google Drive…)', properties: ['openDirectory', 'createDirectory'] })
     if (r.canceled || !r.filePaths[0]) return userBackup.status()
-    return userBackup.configure({ dir: r.filePaths[0] })
+    return userBackup.configure({ dir: r.filePaths[0] }, by)
   },
   backupConfigure: async (opts) => {
     if (staffMode || !userBackup) throw new Error('Chỉ sao lưu được trên máy chính')
-    await requireAdmin()
-    return userBackup.configure(opts)
+    const by = await requireAdmin()
+    return userBackup.configure(opts, by)
   },
   backupRun: async () => {
     if (staffMode || !userBackup) throw new Error('Chỉ sao lưu được trên máy chính')

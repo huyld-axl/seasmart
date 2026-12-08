@@ -77,7 +77,7 @@ function checkBackupConfig(o) {
   if (!o || typeof o !== 'object') throw new Error('Cài đặt sao lưu không hợp lệ')
   const out = {}
   if (o.schedule !== undefined) {
-    if (!['off', 'daily', 'weekly'].includes(o.schedule)) throw new Error('Lịch sao lưu không hợp lệ')
+    if (!['off', 'daily', 'weekly', 'monthly'].includes(o.schedule)) throw new Error('Lịch sao lưu không hợp lệ')
     out.schedule = o.schedule
   }
   if (o.keep !== undefined) {

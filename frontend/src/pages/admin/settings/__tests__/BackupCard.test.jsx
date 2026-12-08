@@ -62,3 +62,21 @@ it('không phải Quản trị viên: chỉ xem lần sao lưu gần nhất', as
   expect(screen.queryByRole('button', { name: 'Sao lưu ngay' })).toBeNull()
   expect(screen.getByText(/Ổ đĩa đầy/)).toBeInTheDocument()
 })
+
+it('đổi nơi lưu khi đã có: hỏi trước, nói rõ bản cũ ở lại; có lịch sử ai đổi', async () => {
+  show({
+    dir: '/media/a/USB',
+    folder: '/media/a/USB/Catoro - Sao lưu',
+    reachable: true,
+    history: [{ kind: 'dir', from: null, to: '/media/a/USB', at: '2026-12-08T02:00:00Z', by: 'Huy' }],
+  })
+  expect(await screen.findByText(/Chọn nơi lưu \/media\/a\/USB/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Đổi nơi sao lưu' }))
+  expect((await screen.findAllByText('Đổi nơi sao lưu?')).length).toBeGreaterThan(0)
+  expect(desktop.backupChooseDir).not.toHaveBeenCalled()
+})
+
+it('quá hạn lâu: báo đỏ', async () => {
+  show({ dir: '/media/a/USB', folder: '/media/a/USB/Catoro - Sao lưu', reachable: false, schedule: 'monthly', overdue: true, lastOkAt: '2026-10-01T02:00:00Z' })
+  expect(await screen.findByText('Đã lâu chưa sao lưu được')).toBeInTheDocument()
+})

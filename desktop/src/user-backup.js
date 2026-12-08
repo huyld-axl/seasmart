@@ -10,7 +10,10 @@ const path = require('path')
 
 const SUBDIR = 'Catoro - Sao lưu'
 const FILE_RE = /^catoro-sao-luu-\d{4}-\d{2}-\d{2}-\d{4}(-\d+)?\.zip$/
-const SCHEDULES = { off: 0, daily: 24 * 3600 * 1000, weekly: 7 * 24 * 3600 * 1000 }
+const DAY = 24 * 3600 * 1000
+// Hằng tháng tính theo lịch (cùng ngày tháng sau), các lịch khác tính theo khoảng cách.
+const SCHEDULES = { off: 0, daily: DAY, weekly: 7 * DAY, monthly: 30 * DAY }
+const HISTORY_MAX = 20
 // Lịch hằng ngày chạy lại khi lần thành công gần nhất đã quá (khoảng cách − 1 giờ): mở máy giờ khác nhau vẫn đủ mỗi ngày một bản.
 const SLACK = 3600 * 1000
 const KEEP_DEFAULT = 10
@@ -40,11 +43,30 @@ function filesToPrune(names, keep) {
 }
 
 // Đến hạn tự sao lưu chưa.
+// Lần tới đến hạn (ms), tính từ lần thành công gần nhất.
+function nextDueAt(schedule, lastOkAt) {
+  const last = new Date(lastOkAt)
+  if (schedule === 'monthly') {
+    const next = new Date(last)
+    next.setMonth(next.getMonth() + 1)
+    // 31/1 + 1 tháng: JS nhảy sang đầu tháng 3, lùi về cuối tháng 2.
+    if (next.getDate() !== last.getDate()) next.setDate(0)
+    return next.getTime()
+  }
+  return last.getTime() + SCHEDULES[schedule]
+}
+
 function isDue({ schedule, lastOkAt, now }) {
-  const every = SCHEDULES[schedule]
-  if (!every) return false
+  if (!SCHEDULES[schedule]) return false
   if (!lastOkAt) return true
-  return now - new Date(lastOkAt).getTime() >= every - SLACK
+  return now >= nextDueAt(schedule, lastOkAt) - SLACK
+}
+
+// Quá hạn lâu (đã qua thêm một kỳ nữa mà chưa có bản nào thành công): giao diện báo đỏ.
+function isOverdue({ schedule, lastOkAt, since, now }) {
+  if (!SCHEDULES[schedule]) return false
+  if (!lastOkAt) return Boolean(since) && now - new Date(since).getTime() > Math.min(SCHEDULES[schedule], 2 * DAY)
+  return now > nextDueAt(schedule, lastOkAt) + Math.min(SCHEDULES[schedule], 7 * DAY)
 }
 
 // Thư mục "Drive của tôi" của Google Drive cho máy tính, nếu máy đã cài và đăng nhập. Không gọi mạng, chỉ xem ổ đĩa.
@@ -131,6 +153,11 @@ function createUserBackup({ stateFile, dataDir, snapshot, notify = () => {}, log
       sameDisk: ok && sameDisk(dir),
       googleDrive: dir ? isGoogleDrivePath(dir) : false,
       schedule: SCHEDULES[s.schedule] !== undefined ? s.schedule : 'off',
+      nextAt: SCHEDULES[s.schedule] && s.lastOkAt ? new Date(nextDueAt(s.schedule, s.lastOkAt)).toISOString() : null,
+      overdue: isOverdue({ schedule: s.schedule, lastOkAt: s.lastOkAt, since: s.scheduleSince, now: Date.now() }),
+      changedAt: s.changedAt || null,
+      changedBy: s.changedBy || null,
+      history: s.history || [],
       keep: s.keep || KEEP_DEFAULT,
       last: s.last || null,
       lastOkAt: s.lastOkAt || null,
@@ -158,20 +185,37 @@ function createUserBackup({ stateFile, dataDir, snapshot, notify = () => {}, log
     }
   }
 
-  function configure({ dir, schedule, keep }) {
+  // by: tên người đổi (Quản trị viên đang đăng nhập). Mỗi lần đổi nơi lưu / lịch ghi vào lịch sử (tối đa 20 dòng).
+  // Đổi nơi lưu: bản sao lưu cũ để nguyên ở nơi cũ (không chuyển, không xoá); bản mới ghi vào nơi mới.
+  function configure({ dir, schedule, keep }, by = null) {
     const next = { ...read() }
+    const now = new Date().toISOString()
+    const changes = []
     if (dir !== undefined) {
       checkDir(dir)
-      next.dir = path.resolve(dir)
+      const resolved = path.resolve(dir)
+      if (resolved !== next.dir) {
+        changes.push({ kind: 'dir', from: next.dir || null, to: resolved })
+        next.dir = resolved
+      }
     }
     if (schedule !== undefined) {
       if (SCHEDULES[schedule] === undefined) throw new Error('Lịch sao lưu không hợp lệ')
       if (schedule !== 'off' && !next.dir) throw new Error('Chọn nơi sao lưu trước')
-      next.schedule = schedule
+      if (schedule !== (next.schedule || 'off')) {
+        changes.push({ kind: 'schedule', from: next.schedule || 'off', to: schedule })
+        next.schedule = schedule
+        next.scheduleSince = now
+      }
     }
     if (keep !== undefined) {
       if (!Number.isInteger(keep) || keep < KEEP_MIN || keep > KEEP_MAX) throw new Error(`Số bản giữ lại từ ${KEEP_MIN} đến ${KEEP_MAX}`)
       next.keep = keep
+    }
+    if (changes.length) {
+      next.changedAt = now
+      next.changedBy = by
+      next.history = [...changes.map((c) => ({ ...c, at: now, by })), ...(next.history || [])].slice(0, HISTORY_MAX)
     }
     write(next)
     return status()
@@ -246,4 +290,4 @@ function createUserBackup({ stateFile, dataDir, snapshot, notify = () => {}, log
   return { status, configure, run, whenIdle, tick, startScheduler, checkDir }
 }
 
-module.exports = { createUserBackup, backupFileName, filesToPrune, isDue, findGoogleDrive, isGoogleDrivePath, SUBDIR, SCHEDULES }
+module.exports = { createUserBackup, backupFileName, filesToPrune, isDue, isOverdue, nextDueAt, findGoogleDrive, isGoogleDrivePath, SUBDIR, SCHEDULES }

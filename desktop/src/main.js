@@ -36,6 +36,7 @@ const lanClient = require('./lan-client')
 const readableView = require('./readable-view')
 const diskEncryption = require('./disk-encryption')
 const bugReport = require('./bug-report')
+const uninstaller = require('./uninstall')
 
 // Bản phát hành không cho gắn trình gỡ lỗi (docs/catoro-ke-hoach-desktop-gd5.md 3.5): --inspect đã bị cầu chì tắt;
 // cờ Chromium --remote-debugging-port / pipe thì thoát ngay.
@@ -543,6 +544,8 @@ async function main() {
     lanInfo: () => ({ staff: staffMode, main: lanClient.info(), pending: Boolean(lanClient.load()?.pairSecret) }),
     lanRetry: () => lanClient.retryNow(),
     openFolder: (id) => readableView.openFolder(apiGet, id),
+    uninstallInfo,
+    uninstall: uninstallApp,
     exportFolder: (opts) => readableView.exportFolder(apiGet, mainWindow, opts, (done, total) => mainWindow?.webContents.send('catoro:export-progress', { done, total })),
   })
   mainWindow = createWindow()
@@ -552,6 +555,53 @@ async function main() {
     console.error(`Khởi động lỗi (${error.startupCode || 'UNKNOWN'}): ${error.stack || error.message}`)
     showError(error.startupCode || 'UNKNOWN', error.stack || error.message)
   }
+}
+
+// Gỡ Catoro trong app (Cài đặt trên máy này): chỉ gỡ chương trình, dữ liệu giữ nguyên (desktop/src/uninstall.js).
+const uninstallPlan = () => uninstaller.plan({ platform: process.platform, packaged: app.isPackaged, execPath: process.execPath, productName: 'Catoro' })
+
+async function uninstallInfo() {
+  const p = await uninstallPlan()
+  return {
+    supported: Boolean(p.kind),
+    reason: p.reason || null,
+    platform: process.platform,
+    dataDir: app.getPath('userData'),
+    filesDir: staffMode ? null : filesDir(),
+    mainMachine: Boolean(lan?.server),
+  }
+}
+
+async function uninstallApp() {
+  const p = await uninstallPlan()
+  if (!p.kind) throw new Error(p.reason)
+  // Tắt hẳn máy chủ và cơ sở dữ liệu trước khi gỡ (giống lúc thoát), để dữ liệu không dở dang.
+  stopping = true
+  lan?.server?.close()
+  discovery.stop()
+  if (backend) {
+    backend.child.kill()
+    await new Promise((r) => (backend.child.exitCode !== null ? r() : backend.child.once('exit', r)))
+  }
+  if (database) {
+    await database.pg.stop().catch((e) => console.error(`Tắt cơ sở dữ liệu lỗi: ${e.message}`))
+    database = null
+  }
+  const keep = [app.getPath('userData'), staffMode ? null : filesDir()].filter(Boolean).join('\n')
+  try {
+    await uninstaller.run(p, { shell })
+  } catch (error) {
+    console.error(`Gỡ Catoro lỗi: ${error.message}`)
+    await dialog.showMessageBox({ type: 'error', title: 'Catoro', message: 'Chưa gỡ được Catoro', detail: `${error.message}\n\nCatoro sẽ mở lại.`, buttons: ['Đồng ý'] })
+    app.relaunch()
+    app.exit(0)
+    return
+  }
+  // Windows: bộ gỡ có màn riêng (hỏi có xoá dữ liệu, mặc định giữ). macOS / Ubuntu: báo xong ở đây.
+  if (p.kind !== 'win') {
+    await dialog.showMessageBox({ type: 'info', title: 'Catoro', message: 'Đã gỡ Catoro khỏi máy này', detail: `Dữ liệu vẫn giữ nguyên ở:\n${keep}\n\nCài lại Catoro là dùng tiếp như cũ.`, buttons: ['Đồng ý'] })
+  }
+  app.exit(0)
 }
 
 app.whenReady().then(main)

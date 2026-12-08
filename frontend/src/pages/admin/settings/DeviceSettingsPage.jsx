@@ -9,6 +9,7 @@ import api from '../../../api/client'
 import apiErrorText from '../../../utils/apiError'
 import PinCard from './PinCard'
 import ThemeSettingsCard from './ThemeSettingsCard'
+import UninstallCard from './UninstallCard'
 import { desktop, isDesktop, useDeviceSettings, useSaveDeviceSettings } from '../../../lib/desktop'
 
 const PROVIDERS = [
@@ -205,6 +206,8 @@ export default function DeviceSettingsPage() {
           </div>
         </Card>
       ) : null}
+
+      <UninstallCard />
     </div>
   )
 }

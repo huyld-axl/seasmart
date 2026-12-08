@@ -142,7 +142,7 @@ const CLASSIFY_PROMPT = (numbers) => [
   'Bạn phân loại các trang giấy tờ của thuyền viên Việt Nam. Chỉ gán loại, không đọc chi tiết.',
   `Các ảnh gửi kèm theo thứ tự là trang số: ${numbers.join(', ')}. Với MỖI trang trả một phần tử trong pages gồm page và type, chọn một:`,
   '- national_id: căn cước công dân / CCCD / CMND, mặt trước hoặc mặt sau.',
-  '- passport: trang thông tin của hộ chiếu.',
+  '- passport: trang thông tin của hộ chiếu (trang có ảnh và hai dòng mã MRZ ở đáy). Trang thị thực, trang đóng dấu xuất nhập cảnh, bìa là other.',
   '- seaman_book_info: trang thông tin của sổ thuyền viên Việt Nam (số sổ, họ tên, ngày sinh).',
   '- seaman_book_duty: trang "Bố trí chức danh" của sổ thuyền viên (chuyến đi tàu).',
   '- certificate: chứng chỉ huấn luyện, giấy chứng nhận khả năng chuyên môn, bằng sĩ quan.',
@@ -176,15 +176,16 @@ const documentScan = {
     const pages = await documentPages.cut(buffer, mime)
     if (pages.length > MAX_SCAN_PAGES) throw { statusCode: 400, message: `Tệp có ${pages.length} trang, quét nhanh nhận tối đa ${MAX_SCAN_PAGES} trang. Chia nhỏ tệp hoặc tải ở hồ sơ thuyền viên.` }
 
-    // Phân loại từng trang khi để AI tự nhận, hoặc khi quét sổ thuyền viên (lọc ra trang thông tin).
+    // Phân loại từng trang khi để AI tự nhận, khi quét sổ thuyền viên (lọc ra trang thông tin), hoặc khi tệp hộ chiếu
+    // nhiều trang (chỉ đọc trang thông tin; trang thị thực có ngày cấp, ngày hết hạn riêng dễ đọc nhầm).
     let types
-    if (kind === 'auto' || kind === 'any' || kind === 'seaman_book') {
+    if (kind === 'auto' || kind === 'any' || kind === 'seaman_book' || (kind === 'passport' && pages.length > 1)) {
       const numbers = pages.map((p) => p.pageNo)
       const result = await ai.run({
         task: 'scan_classify',
         tier: 'small',
         detail: 'low',
-        promptVersion: 'scan-classify-1',
+        promptVersion: 'scan-classify-2',
         instructions: CLASSIFY_PROMPT(numbers),
         images: pages.map((p) => jpeg(p.thumb)),
         schemaName: 'scan_classify',

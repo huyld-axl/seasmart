@@ -2,18 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { COLORS, DEFAULT_THEME, THEMES, buildCssVariables, makeAntTheme, makeAntThemePhone, themeOf } from '../tokens'
 
 describe('theme tokens', () => {
-  it('theme gốc giữ nguyên màu nhấn navy ở :root', () => {
+  it('theme mặc định Cảng biển nằm ở :root', () => {
     const css = buildCssVariables()
-    expect(DEFAULT_THEME).toBe('classic')
-    expect(css).toMatch(/:root \{[^}]*--primary: #003366;/)
+    expect(DEFAULT_THEME).toBe('harbor')
+    expect(css).toMatch(/:root \{[^}]*--primary: #c4580a;/)
   })
 
-  it('theme Cảng biển chỉ ghi biến khác gốc dưới data-theme', () => {
+  it('theme Xám tối giản chỉ ghi biến khác mặc định dưới data-theme', () => {
     const css = buildCssVariables()
-    const harbor = css.slice(css.indexOf(":root[data-theme='harbor']"))
-    expect(harbor).toContain('--primary: #c4580a;')
-    expect(harbor).toContain('--sider-bg: #0a2547;')
-    expect(harbor).not.toContain('--success:')
+    const classic = css.slice(css.indexOf(":root[data-theme='classic']"))
+    expect(classic).toContain('--primary: #003366;')
+    expect(classic).toContain('--sider-bg: #ffffff;')
+    expect(classic).not.toContain('--success:')
   })
 
   it('theme antd theo từng theme, điện thoại giữ ô nhập 44px', () => {
@@ -25,6 +25,6 @@ describe('theme tokens', () => {
   })
 
   it('theme lạ rơi về theme gốc', () => {
-    expect(themeOf('khong-co').key).toBe('classic')
+    expect(themeOf('khong-co').key).toBe('harbor')
   })
 })

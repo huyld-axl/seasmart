@@ -1,19 +1,6 @@
 /* Phần CSS của các theme không diễn tả được bằng biến màu (theme/tokens.js): font, sidebar tối, bóng thẻ.
    Mọi luật ở đây chỉ áp dụng khi <html data-theme="…"> trùng, theme gốc (classic) không đổi gì. */
 
-/* Font theme Cảng biển: Be Vietnam Pro cho chữ, Lexend cho tiêu đề (như trang giới thiệu).
-   @font-face chỉ được tải khi có chữ dùng font đó, nên theme gốc không tốn thêm gì. */
-@import '@fontsource/be-vietnam-pro/vietnamese-400.css';
-@import '@fontsource/be-vietnam-pro/latin-400.css';
-@import '@fontsource/be-vietnam-pro/vietnamese-500.css';
-@import '@fontsource/be-vietnam-pro/latin-500.css';
-@import '@fontsource/be-vietnam-pro/vietnamese-600.css';
-@import '@fontsource/be-vietnam-pro/latin-600.css';
-@import '@fontsource/be-vietnam-pro/vietnamese-700.css';
-@import '@fontsource/be-vietnam-pro/latin-700.css';
-@import '@fontsource/lexend/vietnamese-600.css';
-@import '@fontsource/lexend/latin-600.css';
-
 /* ===== Cảng biển ===== */
 
 /* Nền trang chuyển nhẹ từ xanh xám sang xanh nhạt như trang giới thiệu. */

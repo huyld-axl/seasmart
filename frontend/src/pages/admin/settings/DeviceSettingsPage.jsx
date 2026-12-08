@@ -8,6 +8,7 @@ import useToast from '../../../components/ds/useToast'
 import api from '../../../api/client'
 import apiErrorText from '../../../utils/apiError'
 import PinCard from './PinCard'
+import BackupCard from './BackupCard'
 import ThemeSettingsCard from './ThemeSettingsCard'
 import { desktop, isDesktop, useDeviceSettings, useSaveDeviceSettings } from '../../../lib/desktop'
 
@@ -205,6 +206,8 @@ export default function DeviceSettingsPage() {
           </div>
         </Card>
       ) : null}
+
+      <BackupCard />
     </div>
   )
 }

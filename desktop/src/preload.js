@@ -46,6 +46,11 @@ contextBridge.exposeInMainWorld('catoro', {
   lanRetry: call('lan-retry'),
   openFolder: call('open-folder'),
   exportFolder: call('export-folder'),
+  backupStatus: call('backup-status'),
+  backupChooseDir: call('backup-choose-dir'),
+  backupConfigure: call('backup-configure'),
+  backupRun: call('backup-run'),
+  backupOpenDir: call('backup-open-dir'),
   onExportProgress: (fn) => {
     const listener = (_event, p) => fn(p)
     ipcRenderer.on('catoro:export-progress', listener)

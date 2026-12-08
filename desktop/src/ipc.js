@@ -6,6 +6,7 @@ const { openMail, attachmentDir, defaultMailApp } = require('./mail')
 const { getSettings, saveSettings } = require('./settings')
 const session = require('./session')
 const pin = require('./pin')
+const { findGoogleDrive } = require('./user-backup')
 
 const EXTERNAL = {
   thunderbird: 'https://www.thunderbird.net/vi/download/',
@@ -66,6 +67,27 @@ function checkSettings(s) {
   if (s.lockMinutes !== undefined) {
     if (!Number.isInteger(s.lockMinutes) || s.lockMinutes < 5 || s.lockMinutes > 60) throw new Error('Thời gian tự khoá từ 5 đến 60 phút')
     out.lockMinutes = s.lockMinutes
+  }
+  return out
+}
+
+// Cấu hình sao lưu từ giao diện: chỉ lịch, số bản giữ lại, hoặc một thư mục Google Drive app tự tìm thấy (chọn thư mục khác
+// phải qua hộp chọn thư mục của hệ điều hành ở tiến trình chính).
+function checkBackupConfig(o) {
+  if (!o || typeof o !== 'object') throw new Error('Cài đặt sao lưu không hợp lệ')
+  const out = {}
+  if (o.schedule !== undefined) {
+    if (!['off', 'daily', 'weekly'].includes(o.schedule)) throw new Error('Lịch sao lưu không hợp lệ')
+    out.schedule = o.schedule
+  }
+  if (o.keep !== undefined) {
+    if (!Number.isInteger(o.keep) || o.keep < 1 || o.keep > 100) throw new Error('Số bản giữ lại từ 1 đến 100')
+    out.keep = o.keep
+  }
+  if (o.googleDrive !== undefined) {
+    const found = findGoogleDrive()
+    if (typeof o.googleDrive !== 'string' || !found.includes(o.googleDrive)) throw new Error('Không thấy thư mục Google Drive này')
+    out.dir = o.googleDrive
   }
   return out
 }
@@ -136,6 +158,12 @@ function registerIpc(hooks) {
     if (!opts?.all && !ids?.length) throw new Error('Chưa chọn thuyền viên')
     return hooks.exportFolder({ seafarerIds: ids, all: Boolean(opts?.all) })
   })
+  // Sao lưu do văn phòng tự đặt (user-backup.js); main.js kiểm Quản trị viên.
+  handle('backup-status', () => hooks.backupStatus())
+  handle('backup-choose-dir', () => hooks.backupChooseDir())
+  handle('backup-configure', (opts) => hooks.backupConfigure(checkBackupConfig(opts)))
+  handle('backup-run', () => hooks.backupRun())
+  handle('backup-open-dir', () => hooks.backupOpenDir())
   handle('startup-retry', () => hooks.relaunch())
   handle('open-logs', () => hooks.openLogs())
   // Báo lỗi khởi động: ghi chú của người dùng tối đa 2000 ký tự; app tự gom log, người dùng không chọn được tệp nào.
@@ -144,4 +172,4 @@ function registerIpc(hooks) {
   handle('quit', () => app.quit())
 }
 
-module.exports = { registerIpc, checkMail, checkSettings }
+module.exports = { registerIpc, checkMail, checkSettings, checkBackupConfig }

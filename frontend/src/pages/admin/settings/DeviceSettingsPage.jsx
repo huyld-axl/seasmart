@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Button, Card, Form, Input, InputNumber, Modal, Radio, Select, Skeleton, Switch } from 'antd'
 import { SegmentedPick } from '../fleet/FleetParts'
@@ -8,6 +8,8 @@ import useToast from '../../../components/ds/useToast'
 import api from '../../../api/client'
 import apiErrorText from '../../../utils/apiError'
 import PinCard from './PinCard'
+import BackupCard from './BackupCard'
+import ThemeSettingsCard from './ThemeSettingsCard'
 import { desktop, isDesktop, useDeviceSettings, useSaveDeviceSettings } from '../../../lib/desktop'
 
 const PROVIDERS = [
@@ -82,6 +84,8 @@ export default function DeviceSettingsPage() {
   const smtp = data.smtp || {}
   return (
     <div style={{ display: 'grid', gap: 16, maxWidth: 760 }}>
+      <ThemeSettingsCard />
+
       <Card title="Gửi email">
         <Radio.Group value={data.mailMode} onChange={(e) => setMode(e.target.value)} style={{ display: 'grid', gap: 12 }}>
           <Radio value="app">
@@ -179,6 +183,9 @@ export default function DeviceSettingsPage() {
             {release.data.notes ? <Button onClick={() => setNotesOpen(true)}>Xem có gì mới</Button> : null}
             <Button type="primary" onClick={() => desktop.checkUpdate()}>Kiểm bản mới</Button>
           </div>
+          <div style={{ textAlign: 'right', marginTop: 8 }}>
+            <Link to="/device-settings/app-info" style={{ fontSize: 12, color: 'inherit', opacity: 0.55 }}>Thông tin app</Link>
+          </div>
           <Modal open={notesOpen} title={`Có gì mới trong Catoro ${release.data.version}`} onCancel={() => setNotesOpen(false)} footer={null}>
             <NotesList notes={release.data.notes} />
           </Modal>
@@ -202,6 +209,8 @@ export default function DeviceSettingsPage() {
           </div>
         </Card>
       ) : null}
+
+      <BackupCard />
     </div>
   )
 }

@@ -3,7 +3,7 @@
 // Khởi động: màn chờ → Postgres → migration → Fastify → giao diện; hỏng bước nào thì hiện màn lỗi có mã (GĐ1 mục 3.2).
 const path = require('path')
 const fs = require('fs')
-const { app, BrowserWindow, Menu, protocol, net, shell, dialog } = require('electron')
+const { app, BrowserWindow, Menu, protocol, net, shell, dialog, Notification } = require('electron')
 const { pathToFileURL } = require('url')
 const { productEnv } = require('./env')
 const { defaultFilesDir, legacyFilesDirToPin } = require('./files-dir')
@@ -11,9 +11,10 @@ const { Readable } = require('stream')
 const { startDatabase, killNow, freePort, isRunning } = require('./db')
 const { backendEnv, runScript, startBackend } = require('./backend')
 const { cloudPublicKey } = require('./browser-login')
-const { runUpdate, mirrorInstallers, serveInstaller, updateFromMain, install, cleanupMacUpdate, PLATFORM, setChannelSource } = require('./updater')
+const { runUpdate, installAvailable, availableInfo, events: updateEvents, mirrorInstallers, serveInstaller, updateFromMain, install, cleanupMacUpdate, PLATFORM, setChannelSource } = require('./updater')
 const updateGuard = require('./update-guard')
 const { createBackup, restoreBackup, readManifest } = require('./backup')
+const { createUserBackup } = require('./user-backup')
 const { rotatingLog, captureConsole } = require('./logs')
 const { attachmentDir, cleanAttachmentDir, saveAttachments } = require('./mail')
 const pdfPrinter = require('./pdf-printer')
@@ -36,6 +37,7 @@ const lanClient = require('./lan-client')
 const readableView = require('./readable-view')
 const diskEncryption = require('./disk-encryption')
 const bugReport = require('./bug-report')
+const uninstaller = require('./uninstall')
 
 // Bản phát hành không cho gắn trình gỡ lỗi (docs/catoro-ke-hoach-desktop-gd5.md 3.5): --inspect đã bị cầu chì tắt;
 // cờ Chromium --remote-debugging-port / pipe thì thoát ngay.
@@ -211,6 +213,7 @@ async function rollbackUpdate(error) {
 const beforeInstall = (update) => updateGuard.prepare({
   update,
   stopBackend: async () => {
+    await userBackup?.whenIdle()
     lan?.server?.close()
     if (backend) {
       backend.child.kill()
@@ -321,6 +324,7 @@ async function startup() {
   session.init(() => backend.url)
   watchSession()
   if (fs.existsSync(path.join(userData, 'machine-key.bin'))) startLan()
+  startUserBackup(env)
   try {
     cleanAttachmentDir()
   } catch (error) {
@@ -330,6 +334,100 @@ async function startup() {
   // Kiểm bản mới lúc mở app và mỗi 6 giờ, im lặng nếu không có hoặc lỗi mạng.
   runUpdate(mainWindow, { quiet: true, beforeInstall })
   setInterval(() => runUpdate(mainWindow, { quiet: true, beforeInstall }), 6 * 3600 * 1000)
+}
+
+// Sao lưu do văn phòng tự đặt (user-backup.js): chỉ máy chính, chỉ Quản trị viên đổi nơi lưu / bấm sao lưu.
+let userBackup = null
+function startUserBackup(env) {
+  userBackup = createUserBackup({
+    stateFile: path.join(app.getPath('userData'), 'backup.json'),
+    dataDir: app.getPath('userData'),
+    snapshot: (outFile) => {
+      if (!database) throw new Error('Dữ liệu đang tạm dừng (đang cập nhật hoặc đóng app). Thử lại sau.')
+      return createBackup({ dbEnv: database.env, uploadDir: env.UPLOAD_DIR, filesDir: filesDir(), appVersion: app.getVersion(), outFile })
+    },
+    notify: (title, body) => {
+      if (Notification.isSupported()) new Notification({ title, body }).show()
+    },
+  })
+  userBackup.startScheduler(() => Boolean(database && backend))
+}
+
+// Người đang đăng nhập là Quản trị viên (có quyền chỉ Quản trị viên mới có) — hỏi backend, không tin giao diện.
+// Trả tên người đó để ghi vào lịch sử đổi cài đặt sao lưu.
+async function requireAdmin() {
+  const res = await apiGet('/api/v1/auth/me')
+  const data = res.ok ? await res.json().catch(() => ({})) : {}
+  if (!data.user?.permissions?.includes('role.manage')) throw new Error('Chỉ Quản trị viên được đổi cài đặt sao lưu')
+  return data.user.full_name || data.user.email || null
+}
+
+// Mã văn phòng của máy chính (bảng office_info trong DB của máy).
+async function currentOfficeId() {
+  if (!database) return null
+  const { Client } = require('pg')
+  const client = new Client({ host: database.env.DB_HOST, port: +database.env.DB_PORT, user: database.env.DB_USER, password: database.env.DB_PASSWORD, database: database.env.DB_NAME })
+  await client.connect()
+  try {
+    const { rows } = await client.query('SELECT office_id FROM office_info WHERE id = 1')
+    return rows[0]?.office_id || null
+  } finally {
+    await client.end()
+  }
+}
+
+const backupHooks = {
+  backupStatus: async () => {
+    if (staffMode || !userBackup) return null
+    const canManage = await requireAdmin().then(() => true, () => false)
+    return { ...userBackup.status(), canManage }
+  },
+  backupChooseDir: async () => {
+    if (staffMode || !userBackup) throw new Error('Chỉ sao lưu được trên máy chính')
+    const by = await requireAdmin()
+    const r = await dialog.showOpenDialog(mainWindow, { title: 'Chọn nơi sao lưu (USB, ổ cứng rời, thư mục…)', properties: ['openDirectory', 'createDirectory'] })
+    if (r.canceled || !r.filePaths[0]) return userBackup.status()
+    return userBackup.configure({ dir: r.filePaths[0] }, by)
+  },
+  backupConfigure: async (opts) => {
+    if (staffMode || !userBackup) throw new Error('Chỉ sao lưu được trên máy chính')
+    const by = await requireAdmin()
+    return userBackup.configure(opts, by)
+  },
+  backupRun: async () => {
+    if (staffMode || !userBackup) throw new Error('Chỉ sao lưu được trên máy chính')
+    await requireAdmin()
+    return userBackup.run('manual')
+  },
+  // Lưu lên Google Drive / cloud: gửi yêu cầu cho hỗ trợ Catoro (ký bằng khoá máy chính qua cổng ký), bên mình liên hệ lại.
+  backupCloudRequest: async (req) => {
+    if (staffMode || !userBackup || !signerInfo) throw new Error('Chỉ gửi được từ máy chính')
+    const by = await requireAdmin()
+    const officeId = await currentOfficeId()
+    if (!officeId) throw new Error('Máy chính chưa gắn với văn phòng')
+    let r
+    try {
+      r = await fetch(`${signerInfo.url}/call`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-signer-token': signerInfo.token },
+        body: JSON.stringify({
+          office_id: officeId,
+          path: '/api/office/support-request',
+          body: { kind: 'backup_cloud', provider: req.provider, contact_name: req.contactName, contact: req.contact, note: req.note || null, app_version: app.getVersion() },
+        }),
+        signal: AbortSignal.timeout(30000),
+      }).then((x) => x.json())
+    } catch {
+      throw new Error('Không gửi được yêu cầu. Kiểm kết nối internet rồi thử lại.')
+    }
+    if (r.status !== 201) throw new Error(r.body?.message || r.error || 'Không gửi được yêu cầu. Thử lại sau.')
+    return userBackup.markCloudRequest(by)
+  },
+  backupOpenDir: () => {
+    const s = userBackup?.status()
+    if (!s?.reachable) throw new Error('Không thấy nơi sao lưu')
+    return shell.openPath(fs.existsSync(s.folder) ? s.folder : s.dir)
+  },
 }
 
 // Thư mục hồ sơ dễ đọc trên máy chính: đặt trong Cài đặt (sau này), mặc định Tài liệu/Catoro - Hồ sơ.
@@ -499,6 +597,7 @@ async function main() {
   // macOS: menu app (Ẩn, Thoát ⌘Q) luôn hiện trên thanh menu của máy.
   Menu.setApplicationMenu(Menu.buildFromTemplate([...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []), { role: 'editMenu', label: 'Sửa' }]))
   cleanupMacUpdate()
+  updateEvents.on('available', (info) => mainWindow?.webContents.send('catoro:update-available', info))
   registerIpc({
     relaunch: () => {
       app.relaunch()
@@ -514,6 +613,9 @@ async function main() {
       if (path.dirname(file) === app.getPath('downloads') && /^(catoro|mcah)-bao-loi-[\d-]+\.txt$/.test(path.basename(file))) shell.showItemInFolder(file)
     },
     checkUpdate: () => runUpdate(mainWindow, staffMode ? {} : { beforeInstall }),
+    // Mục "Có bản cập nhật" ở sidebar: bản mới đã thấy (hoặc null) và nút cài.
+    updateStatus: () => availableInfo(),
+    installUpdate: () => installAvailable(mainWindow, staffMode ? {} : { beforeInstall }),
     lanStatus,
     // Có gì mới (docs/catoro-ke-hoach-desktop-gd6.md 3.5): ghi chú của bản đang chạy, gói kèm bộ cài.
     whatsNew: () => {
@@ -543,7 +645,10 @@ async function main() {
     lanInfo: () => ({ staff: staffMode, main: lanClient.info(), pending: Boolean(lanClient.load()?.pairSecret) }),
     lanRetry: () => lanClient.retryNow(),
     openFolder: (id) => readableView.openFolder(apiGet, id),
+    uninstallInfo,
+    uninstall: uninstallApp,
     exportFolder: (opts) => readableView.exportFolder(apiGet, mainWindow, opts, (done, total) => mainWindow?.webContents.send('catoro:export-progress', { done, total })),
+    ...backupHooks,
   })
   mainWindow = createWindow()
   try {
@@ -552,6 +657,53 @@ async function main() {
     console.error(`Khởi động lỗi (${error.startupCode || 'UNKNOWN'}): ${error.stack || error.message}`)
     showError(error.startupCode || 'UNKNOWN', error.stack || error.message)
   }
+}
+
+// Gỡ Catoro trong app (Cài đặt trên máy này): chỉ gỡ chương trình, dữ liệu giữ nguyên (desktop/src/uninstall.js).
+const uninstallPlan = () => uninstaller.plan({ platform: process.platform, packaged: app.isPackaged, execPath: process.execPath, productName: 'Catoro' })
+
+async function uninstallInfo() {
+  const p = await uninstallPlan()
+  return {
+    supported: Boolean(p.kind),
+    reason: p.reason || null,
+    platform: process.platform,
+    dataDir: app.getPath('userData'),
+    filesDir: staffMode ? null : filesDir(),
+    mainMachine: Boolean(lan?.server),
+  }
+}
+
+async function uninstallApp() {
+  const p = await uninstallPlan()
+  if (!p.kind) throw new Error(p.reason)
+  // Tắt hẳn máy chủ và cơ sở dữ liệu trước khi gỡ (giống lúc thoát), để dữ liệu không dở dang.
+  stopping = true
+  lan?.server?.close()
+  discovery.stop()
+  if (backend) {
+    backend.child.kill()
+    await new Promise((r) => (backend.child.exitCode !== null ? r() : backend.child.once('exit', r)))
+  }
+  if (database) {
+    await database.pg.stop().catch((e) => console.error(`Tắt cơ sở dữ liệu lỗi: ${e.message}`))
+    database = null
+  }
+  const keep = [app.getPath('userData'), staffMode ? null : filesDir()].filter(Boolean).join('\n')
+  try {
+    await uninstaller.run(p, { shell })
+  } catch (error) {
+    console.error(`Gỡ Catoro lỗi: ${error.message}`)
+    await dialog.showMessageBox({ type: 'error', title: 'Catoro', message: 'Chưa gỡ được Catoro', detail: `${error.message}\n\nCatoro sẽ mở lại.`, buttons: ['Đồng ý'] })
+    app.relaunch()
+    app.exit(0)
+    return
+  }
+  // Windows: bộ gỡ có màn riêng (hỏi có xoá dữ liệu, mặc định giữ). macOS / Ubuntu: báo xong ở đây.
+  if (p.kind !== 'win') {
+    await dialog.showMessageBox({ type: 'info', title: 'Catoro', message: 'Đã gỡ Catoro khỏi máy này', detail: `Dữ liệu vẫn giữ nguyên ở:\n${keep}\n\nCài lại Catoro là dùng tiếp như cũ.`, buttons: ['Đồng ý'] })
+  }
+  app.exit(0)
 }
 
 app.whenReady().then(main)

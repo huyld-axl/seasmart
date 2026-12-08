@@ -36,6 +36,13 @@ contextBridge.exposeInMainWorld('catoro', {
   getSettings: call('get-settings'),
   saveSettings: call('save-settings'),
   checkUpdate: call('check-update'),
+  updateStatus: call('update-status'),
+  installUpdate: call('install-update'),
+  onUpdateAvailable: (fn) => {
+    const listener = (_event, info) => fn(info)
+    ipcRenderer.on('catoro:update-available', listener)
+    return () => ipcRenderer.removeListener('catoro:update-available', listener)
+  },
   lanStatus: call('lan-status'),
   whatsNew: call('whats-new'),
   whatsNewSeen: call('whats-new-seen'),
@@ -44,8 +51,16 @@ contextBridge.exposeInMainWorld('catoro', {
   lanPairStatus: call('lan-pair-status'),
   lanInfo: call('lan-info'),
   lanRetry: call('lan-retry'),
+  uninstallInfo: call('uninstall-info'),
+  uninstall: call('uninstall'),
   openFolder: call('open-folder'),
   exportFolder: call('export-folder'),
+  backupStatus: call('backup-status'),
+  backupChooseDir: call('backup-choose-dir'),
+  backupConfigure: call('backup-configure'),
+  backupRun: call('backup-run'),
+  backupOpenDir: call('backup-open-dir'),
+  backupCloudRequest: call('backup-cloud-request'),
   onExportProgress: (fn) => {
     const listener = (_event, p) => fn(p)
     ipcRenderer.on('catoro:export-progress', listener)

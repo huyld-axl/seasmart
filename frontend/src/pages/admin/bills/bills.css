@@ -47,7 +47,7 @@ button.bl-day:focus-visible { outline: 2px solid var(--primary); outline-offset:
 /* Danh sách yêu cầu thanh toán nhúng trong tab (màn đối tác): cùng nhịp bảng gọn của các tab chi tiết. */
 @media (min-width: 640px) {
   .bl-embed .ds-card { overflow: hidden; border: 1px solid var(--border); border-radius: 12px; box-shadow: none; }
-  .bl-embed .ds-toolbar { gap: 6px 10px; padding: 6px 10px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--primary) 14%, var(--surface)); }
+  .bl-embed .ds-toolbar { gap: 6px 10px; padding: 6px 10px; border-bottom: 1px solid var(--border); background: var(--panel-head-bg); }
   .bl-embed .ds-toolbar [role='tab'] { height: 26px; padding: 0 8px; font-size: 13px; }
   .bl-embed .ds-toolbar .ant-input-affix-wrapper, .bl-embed .ds-toolbar .ant-select { --ant-control-height: 28px; height: 28px; font-size: 13px; }
   .bl-embed .ant-table { font-size: 13px; }

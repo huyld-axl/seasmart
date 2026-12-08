@@ -180,7 +180,7 @@
 
 /* Thứ bậc khối thoả thuận: hàng Khoản | Phải thu | Phải chi (to nhất, nền nhấn) > tên nhóm (nền xám) > dòng khoản (nền trắng). */
 .ct-deal-box { overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
-.ct-deal-box thead th { padding: 10px; background: color-mix(in srgb, var(--primary) 14%, var(--surface)); color: var(--foreground); font-size: 14px; font-weight: 600; white-space: normal; }
+.ct-deal-box thead th { padding: 10px; background: var(--panel-head-bg); color: var(--foreground); font-size: 14px; font-weight: 600; white-space: normal; }
 .ct-deal-box .ct-deal__group th { padding: 6px 10px; background: var(--secondary); color: var(--foreground); font-size: 13px; font-weight: 600; }
 .ct-deal-box .ct-deal__group .ct-block__unit { float: right; font-weight: 400; }
 .ct-deal-box tbody tr:not(.ct-deal__group) > th { background: var(--surface); color: var(--foreground); }
@@ -188,7 +188,7 @@
 /* Bảng khoản / kỳ thanh toán khi sửa (DealTable, TermsTable, BillMoneyTable) trong form gọn: cùng kiểu bảng xem. */
 @media (min-width: 1024px) {
   .sf-compact .ct-block { gap: 0; }
-  .sf-compact .ct-block__title { margin: 0; padding: 6px 12px; border: 1px solid var(--border); border-bottom: 0; border-radius: 12px 12px 0 0; background: color-mix(in srgb, var(--primary) 14%, var(--surface)); font-size: 14px; }
+  .sf-compact .ct-block__title { margin: 0; padding: 6px 12px; border: 1px solid var(--border); border-bottom: 0; border-radius: 12px 12px 0 0; background: var(--panel-head-bg); font-size: 14px; }
   .sf-compact .ct-table-wrap { border-color: var(--border); border-radius: 0 0 12px 12px; }
   .sf-compact .ct-table { font-size: 13px; }
   .sf-compact .ct-table th, .sf-compact .ct-table td { padding: 3px 10px; border-top-color: var(--border-strong); }

@@ -1,0 +1,93 @@
+/* Phần CSS của các theme không diễn tả được bằng biến màu (theme/tokens.js): font, sidebar tối, bóng thẻ.
+   Mọi luật ở đây chỉ áp dụng khi <html data-theme="…"> trùng, theme gốc (classic) không đổi gì. */
+
+/* ===== Cảng biển ===== */
+
+/* Nền trang chuyển nhẹ từ xanh xám sang xanh nhạt như trang giới thiệu. */
+[data-theme='harbor'] body,
+[data-theme='harbor'] .app-shell {
+  background: linear-gradient(to bottom, #f3f6f9, #e9f0f6 60%, #f3f6f9) fixed;
+}
+
+/* Tiêu đề: Lexend. */
+[data-theme='harbor'] :is(h1, h2, h3, .app-shell__title, .sf-head__title, .sf-panel__title, .ant-card-head-title, .ant-modal-title, .ant-drawer-title) {
+  font-family: var(--heading-font);
+  letter-spacing: -0.01em;
+}
+/* Dòng phụ nằm trong tiêu đề (ngày, ghi chú) giữ font chữ thường. */
+[data-theme='harbor'] :is(h1, h2, h3) :is(small, .muted) {
+  font-family: var(--app-font);
+  letter-spacing: 0;
+}
+
+/* Thẻ: trắng, bo 20px, viền mảnh và bóng mờ. */
+[data-theme='harbor'] :is(.ds-card, .ant-card, .sf-panel, .ds-track, .ds-uploads, .rv-pane) {
+  box-shadow: var(--card-shadow);
+}
+[data-theme='harbor'] .ds-card:has(> .ds-toolbar) {
+  border-color: transparent;
+  box-shadow: none;
+}
+[data-theme='harbor'] .ds-card:has(> .ds-toolbar) > * {
+  box-shadow: var(--card-shadow);
+}
+
+/* Nút chính: chữ đậm, bóng cam nhẹ như nút "Đặt lịch giới thiệu". */
+[data-theme='harbor'] .ant-btn-variant-solid.ant-btn-color-primary:not(:disabled) {
+  font-weight: 600;
+  box-shadow: 0 6px 14px -4px rgb(217 100 11 / 0.45);
+}
+
+/* Topbar: trắng mờ trên nền, không vạch xám. */
+[data-theme='harbor'] .app-shell__topbar {
+  border-bottom-color: #e4ecf4;
+  background: rgb(255 255 255 / 0.85);
+  backdrop-filter: blur(10px);
+}
+
+[data-theme='harbor'] .app-shell__avatar {
+  background: #fdeee2;
+  color: #a94b08;
+}
+
+/* Sidebar navy (khối navy của trang giới thiệu), mục đang chọn là viên cam. */
+[data-theme='harbor'] .app-shell__sider {
+  border-right: 0;
+  background: var(--sider-bg);
+}
+[data-theme='harbor'] .app-shell__sider .app-shell__brand {
+  border-bottom-color: rgb(255 255 255 / 0.08);
+}
+[data-theme='harbor'] .app-shell__sider .product-brand__name {
+  color: #ffffff;
+  font-family: var(--heading-font);
+}
+[data-theme='harbor'] .app-shell__sider .app-shell__nav-group {
+  color: #9ab1d0;
+}
+[data-theme='harbor'] .app-shell__sider--collapsed .app-shell__nav-group {
+  background: rgb(255 255 255 / 0.1);
+}
+[data-theme='harbor'] .app-shell__sider .app-shell__nav-item {
+  color: #d3e0f2;
+}
+[data-theme='harbor'] .app-shell__sider .app-shell__nav-item:hover {
+  background: rgb(255 255 255 / 0.08);
+  color: #ffffff;
+}
+[data-theme='harbor'] .app-shell__sider .app-shell__nav-item[aria-current='page'],
+[data-theme='harbor'] .app-shell__sider--collapsed .app-shell__nav-item--parent[data-active] {
+  background: #d9640b;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 6px 14px -6px rgb(217 100 11 / 0.7);
+}
+[data-theme='harbor'] .app-shell__sider .app-shell__nav-item--parent[data-active] {
+  color: #ffffff;
+}
+[data-theme='harbor'] .app-shell__sider .app-shell__nav-chev {
+  color: #9ab1d0;
+}
+[data-theme='harbor'] .app-shell__sider .app-shell__subnav {
+  border-left-color: rgb(255 255 255 / 0.14);
+}

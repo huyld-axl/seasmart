@@ -23,6 +23,7 @@ import ToggleRow from '../../../components/ds/ToggleRow'
 import Banner from '../../../components/ds/Banner'
 import { fromScan, identityOfCode, profileDiff, profileFromForm, showValue } from './scanToDoc'
 import useObjectUrl from '../../../hooks/useObjectUrl'
+import { joinCardSides } from './cccdImage'
 
 const fmtDate = (v) => (v ? dayjs(v).format('DD/MM/YYYY') : '')
 
@@ -86,7 +87,7 @@ export default function DocumentsSection({ seafarerId, seafarer, photo, dismisse
     },
   })
 
-  const close = () => { setEditing(null); setRenewing(null); setCertFile(null); setAiRead(null); setSkipFields([]); setSetAvatar(true) }
+  const close = () => { setEditing(null); setRenewing(null); setCertFile(null); setAiRead(null); setSkipFields([]); setSetAvatar(true); setCccdFront(null) }
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['certificates', seafarerId] })
   const saved = (text) => () => {
     toast.success(text)
@@ -267,11 +268,16 @@ export default function DocumentsSection({ seafarerId, seafarer, photo, dismisse
 
   const certTypeList = certTypes?.data || certTypes || []
   const [scanning, setScanning] = useState(false)
+  // Ảnh mặt trước CCCD vừa đọc: còn giữ thì hỏi thêm ảnh mặt sau (ngày cấp, nơi cấp ở mặt sau).
+  const [cccdFront, setCccdFront] = useState(null)
+  const [joining, setJoining] = useState(false)
   // Chọn tệp là AI đọc ngay (tự nhận giấy tuỳ thân hay chứng chỉ), điền sẵn các ô; người dùng kiểm tra rồi mới Lưu.
-  async function scanCertificate(file) {
+  // joined: tệp là ảnh đã ghép hai mặt CCCD, không hỏi mặt sau nữa.
+  async function scanCertificate(file, { joined = false } = {}) {
     setCertFile(file)
     setAiRead(null)
     setSkipFields([])
+    setCccdFront(null)
     if (!can('seafarer.docs')) return
     setScanning(true)
     try {
@@ -290,11 +296,25 @@ export default function DocumentsSection({ seafarerId, seafarer, photo, dismisse
       }
       form.setFieldsValue(values)
       setAiRead({ profile: read.profile, count: Object.keys(values).length })
+      if (read.docType === 'national_id' && !joined && file.type?.startsWith('image/')) setCccdFront(file)
       if (!read.typeId) toast.warning('Chưa nhận ra loại giấy', { description: 'Chọn loại tay rồi kiểm tra các ô còn lại.' })
     } catch (e) {
       failed('AI không đọc được giấy này')(e)
     } finally {
       setScanning(false)
+    }
+  }
+
+  // Ghép mặt trước với ảnh mặt sau vừa chọn thành một ảnh rồi cho AI đọc lại cả hai mặt.
+  async function addCccdBack(back) {
+    setJoining(true)
+    try {
+      const joinedFile = await joinCardSides(cccdFront, back)
+      setJoining(false)
+      await scanCertificate(joinedFile, { joined: true })
+    } catch {
+      setJoining(false)
+      toast.warning('Không mở được ảnh mặt sau', { description: 'Chọn ảnh JPG hoặc PNG khác.' })
     }
   }
 
@@ -440,14 +460,24 @@ export default function DocumentsSection({ seafarerId, seafarer, photo, dismisse
               Giấy đã có ảnh. Muốn đổi ảnh thì dùng <button type="button" className="ds-link" onClick={() => { const row = editing; close(); startRenew({ raw: row }) }}>Nạp bản mới</button> để giữ lại bản hiện tại.
             </p>
           ) : certFile ? (
+            <>
             <div className="crew-pick" style={{ width: '100%' }}>
               {pickedUrl ? <img src={pickedUrl} alt="" /> : <span className="ds-thumb ds-thumb--sm"><UploadIcon /></span>}
               <div className="crew-pick__body">
                 <p className="crew-pick__name" title={certFile.name}>{certFile.name}</p>
                 <p className="crew-pick__meta">{(certFile.size / 1024 / 1024).toFixed(1)} MB{scanning ? ' · AI đang đọc…' : aiRead ? ` · AI đã điền ${aiRead.count} ô` : ''}</p>
               </div>
-              {scanning ? <Spin size="small" /> : <Button type="text" size="small" icon={<CloseOutlined />} aria-label="Bỏ tệp" onClick={() => { setCertFile(null); setAiRead(null); setSkipFields([]) }} />}
+              {scanning ? <Spin size="small" /> : <Button type="text" size="small" icon={<CloseOutlined />} aria-label="Bỏ tệp" onClick={() => { setCertFile(null); setAiRead(null); setSkipFields([]); setCccdFront(null) }} />}
             </div>
+            {cccdFront && !scanning ? (
+              <label className="ds-drop crew-certs__back">
+                <input type="file" accept=".jpg,.jpeg,.png" className="ds-sr-only" disabled={joining} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) addCccdBack(file) }} />
+                <span className="ds-drop__title">Đây là CCCD. Thêm ảnh mặt sau?</span>
+                <span className="ds-drop__hint">Mặt sau có ngày cấp, nơi cấp. AI đọc lại cả hai mặt và lưu thành một ảnh. Không có thì bỏ qua, vẫn lưu được.</span>
+                <span className="ds-drop__button"><UploadIcon aria-hidden />{joining ? 'Đang ghép ảnh…' : 'Chọn ảnh mặt sau'}</span>
+              </label>
+            ) : null}
+            </>
           ) : (
             <label className="ds-drop" style={{ width: '100%' }}>
               <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="ds-sr-only" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) scanCertificate(file) }} />

@@ -12,34 +12,32 @@
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
-  background: var(--primary);
-  color: var(--primary-foreground);
+  color: var(--brand-orange, #d9640b);
 }
 
 .product-brand__mark svg {
-  width: 20px;
-  height: 20px;
+  width: 30px;
+  height: 30px;
 }
 
 .product-brand__name {
   overflow: hidden;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--foreground);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--brand-ink, #14284b);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.product-brand__accent {
+  color: var(--brand-orange, #d9640b);
 }
 
 .product-brand--collapsed .product-brand__name {
   display: none;
 }
 
-.product-brand--inverted .product-brand__mark {
-  background: #ffffff;
-  color: #001529; /* nền sidebar tối hiện tại */
-}
-
 .product-brand--inverted .product-brand__name {
-  color: var(--primary-foreground);
+  color: #ffffff;
 }

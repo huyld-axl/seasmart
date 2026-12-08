@@ -241,7 +241,7 @@
 }
 
 /* Đầu mục màn xem: nền nhấn nhạt để tách khỏi bảng trắng. */
-.sf-panel--ro .sf-panel__head { background: color-mix(in srgb, var(--primary) 14%, var(--surface)); }
+.sf-panel--ro .sf-panel__head { background: var(--panel-head-bg); }
 
 /* Form thêm / sửa gọn ở màn rộng: cùng kiểu bảng nhãn | giá trị của màn xem. Mỗi trường là một ô nhãn nền xám + ô nhập,
    hai trường mỗi dòng (trường rộng chiếm cả dòng). Điện thoại, máy tính bảng giữ nhãn trên ô như cũ. */
@@ -265,7 +265,7 @@
   :is(.sf-layout:not(.sf-layout--ro), .sf-compact) .sf-toc a { min-height: 30px; padding: 3px 8px; font-size: 13px; }
   :is(.sf-layout:not(.sf-layout--ro), .sf-compact) .sf-who { padding: 12px; }
   :is(.sf-layout:not(.sf-layout--ro), .sf-compact) .sf-panel { overflow: hidden; border-radius: 12px; }
-  :is(.sf-layout:not(.sf-layout--ro), .sf-compact) .sf-panel__head { align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--primary) 14%, var(--surface)); }
+  :is(.sf-layout:not(.sf-layout--ro), .sf-compact) .sf-panel__head { align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--panel-head-bg); }
   :is(.sf-layout:not(.sf-layout--ro), .sf-compact) .sf-step { width: 20px; height: 20px; background: var(--surface); font-size: 11px; }
   :is(.sf-layout:not(.sf-layout--ro), .sf-compact) .sf-panel__title { margin: 0; font-size: 14px; }
   :is(.sf-layout:not(.sf-layout--ro), .sf-compact) .sf-panel__desc { font-size: 12px; }

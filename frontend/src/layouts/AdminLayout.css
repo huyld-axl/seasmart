@@ -112,6 +112,16 @@
   margin-top: auto;
 }
 
+/* Chân sidebar (app máy tính): mục "Có bản cập nhật". Rỗng thì không chiếm chỗ. */
+.app-shell__sider-foot {
+  flex-shrink: 0;
+  padding: 0 12px 12px;
+}
+
+.app-shell__sider-foot:empty {
+  display: none;
+}
+
 .app-shell__nav-item:hover {
   background: var(--item-hover);
   color: var(--foreground);

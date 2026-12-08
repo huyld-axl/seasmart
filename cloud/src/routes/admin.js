@@ -418,12 +418,33 @@ ${lock ? '<label>Lý do *<textarea name="reason" maxlength="500" required></text
     return reply.redirect(backTo(request.body?.back, `${A}/accounts`))
   })
 
-  // ---- Khách để lại thông tin ở trang giới thiệu (routes/public.js) ----
+  // ---- Khách liên hệ: hai loại trong một bảng ----
+  //   Trang giới thiệu: khách để lại thông tin ở form liên hệ của LDP (routes/public.js, bảng lead).
+  //   App máy tính: văn phòng gửi yêu cầu hỗ trợ, như lưu bản sao lưu lên Google Drive / cloud (routes/support.js, bảng support_request).
+  // ?loai=ldp | app để lọc một loại.
   fastify.get(`${A}/leads`, { preHandler: guard }, async (request, reply) => {
-    const { rows } = await pool.query('SELECT created_at, name, company, contact, page, ip FROM lead ORDER BY created_at DESC, id DESC LIMIT 200')
-    const body = rows.map((r) => `<tr><td>${e(fmtTime(r.created_at))}</td><td>${e(r.name)}</td><td>${e(r.company)}</td><td class="mono">${e(r.contact)}</td><td>${e(r.page || '—')}</td><td class="mono">${e(r.ip || '—')}</td></tr>`).join('')
-    return html(reply, page(request.admin, '/leads', 'Khách liên hệ', `<div class="scroll"><table><tr><th>Lúc</th><th>Họ tên</th><th>Đơn vị</th><th>Liên hệ</th><th>Trang</th><th>IP</th></tr>
-${body || '<tr><td colspan="6" class="muted">Chưa có khách nào để lại thông tin.</td></tr>'}</table></div><p class="muted small" style="margin:0">200 khách gần nhất, từ form liên hệ ở trang giới thiệu. Gửi lại cùng số / email trong 24 giờ không tạo dòng mới.</p>`))
+    const { KINDS, PROVIDERS } = require('./support')
+    const only = ['ldp', 'app'].includes(request.query?.loai) ? request.query.loai : null
+    const { rows } = await pool.query(
+      `SELECT * FROM (
+         SELECT 'ldp' AS source, created_at, id, name, company, contact, page AS detail, NULL AS note, ip FROM lead
+         UNION ALL
+         SELECT 'app', r.created_at, r.id, r.contact_name, o.name, r.contact, r.kind || ':' || coalesce(r.provider, ''), r.note, r.ip
+           FROM support_request r JOIN office o ON o.id = r.office_id
+       ) x WHERE $1::text IS NULL OR source = $1 ORDER BY created_at DESC, id DESC LIMIT 300`,
+      [only]
+    )
+    const what = (r) => {
+      if (r.source === 'ldp') return `Trang ${r.detail || '—'}`
+      const [kind, provider] = String(r.detail).split(':')
+      return `${KINDS[kind] || kind}${provider ? ` · ${PROVIDERS[provider] || provider}` : ''}`
+    }
+    const tag = (r) => (r.source === 'ldp' ? '<span class="tag">Trang giới thiệu</span>' : '<span class="tag ok">Yêu cầu hỗ trợ (app)</span>')
+    const body = rows.map((r) => `<tr><td>${e(fmtTime(r.created_at))}</td><td>${tag(r)}</td><td>${e(r.name)}</td><td>${e(r.company)}</td><td class="mono">${e(r.contact)}</td><td>${e(what(r))}</td><td>${e(r.note || '—')}</td><td class="mono">${e(r.ip || '—')}</td></tr>`).join('')
+    const filter = [[null, 'Tất cả'], ['ldp', 'Trang giới thiệu'], ['app', 'Yêu cầu hỗ trợ (app)']]
+      .map(([v, label]) => `<a class="btn${v === only ? ' pri' : ''}" href="${A}/leads${v ? `?loai=${v}` : ''}">${label}</a>`).join(' ')
+    return html(reply, page(request.admin, '/leads', 'Khách liên hệ', `<p class="actions" style="margin:0 0 12px">${filter}</p><div class="scroll"><table><tr><th>Lúc</th><th>Loại</th><th>Họ tên</th><th>Đơn vị / Văn phòng</th><th>Liên hệ</th><th>Nội dung</th><th>Ghi chú</th><th>IP</th></tr>
+${body || '<tr><td colspan="8" class="muted">Chưa có ai liên hệ.</td></tr>'}</table></div><p class="muted small" style="margin:0">300 dòng gần nhất. Trang giới thiệu: form liên hệ ở /intro, gửi lại cùng số / email trong 24 giờ không tạo dòng mới. Yêu cầu hỗ trợ (app): Quản trị viên của văn phòng gửi từ app máy tính (máy chính), ví dụ muốn lưu bản sao lưu lên Google Drive / cloud.</p>`))
   })
 
   // ---- Báo lỗi từ app (routes/bug_report.js) ----

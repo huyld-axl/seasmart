@@ -1,0 +1,85 @@
+/* Mục "Có bản cập nhật" ở chân sidebar. Chỉ có trong app máy tính. */
+.update-available {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.update-available:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--item-hover);
+}
+
+.update-available:focus-visible {
+  outline: 2px solid var(--ring-focus, var(--primary));
+  outline-offset: 2px;
+}
+
+.update-available:disabled {
+  cursor: progress;
+}
+
+.update-available__icon {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--primary);
+  font-size: 16px;
+}
+
+.update-available__dot {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.update-available__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.update-available__title {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.update-available__version {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.update-available__arrow {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.update-available--collapsed {
+  justify-content: center;
+  min-height: 40px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}

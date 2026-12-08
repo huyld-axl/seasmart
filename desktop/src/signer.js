@@ -6,7 +6,7 @@ const http = require('http')
 const crypto = require('crypto')
 
 // Khớp các đường máy chủ dịch vụ kiểm bằng chữ ký máy chính (preHandler byMachine); test/signer.test.js đối chiếu.
-const ALLOWED = /^\/api\/office\/(members|members\/remove|members\/restore|machine\/lan|machine\/status)$|^\/api\/(ai\/vision|vessels\/imo\/\d{7}|vessels\/catalog)$/
+const ALLOWED = /^\/api\/office\/(members|members\/remove|members\/restore|machine\/lan|machine\/status|support-request)$|^\/api\/(ai\/vision|vessels\/imo\/\d{7}|vessels\/catalog)$/
 
 function start({ cloudUrl, machineKey }) {
   const token = crypto.randomBytes(24).toString('base64url')

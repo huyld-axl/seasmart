@@ -9,8 +9,9 @@ const ROOT = path.join(__dirname, '..')
 const sharp = createRequire(path.join(ROOT, 'backend', 'package.json'))('sharp')
 
 const SOURCE = path.join(ROOT, 'docs', 'branding', 'catoro-mark.svg')
-const TILE = '#003366'
-const INK = '#ffffff'
+// Màu thương hiệu (trang giới thiệu): dấu cam, ô nền navy (màu chữ "Cat").
+const TILE = '#14284b'
+const INK = '#d9640b'
 
 // Dấu nguồn: viewBox 24, một màu currentColor. Lấy thuộc tính trình bày ở thẻ <svg> và các hình bên trong (bỏ comment).
 function readMark() {
@@ -26,10 +27,9 @@ function readMark() {
 const attrText = (attrs) => Object.entries(attrs).map(([k, v]) => ` ${k}="${v}"`).join('')
 const inked = (text) => text.replace(/currentColor/g, INK)
 
-// Ô bo góc (favicon, logo splash), cùng bố cục với logo cũ: ô 32, dấu 24 lùi vào 4.
-const tileSvg = ({ attrs, inner }) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${TILE}"/>` +
-  `<g transform="translate(4 4)"${inked(attrText(attrs))}>${inked(inner.replace(/\s*\n\s*/g, ''))}</g></svg>\n`
+// Dấu cam nền trong (favicon, logo màn chờ app), như favicon trang giới thiệu.
+const markSvg = ({ attrs, inner }) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"${inked(attrText(attrs))}>${inked(inner.replace(/\s*\n\s*/g, ''))}</svg>\n`
 
 // Ô vuông tràn viền cho PNG / ICO. pad: lề quanh khung 24 (8 cho maskable để dấu nằm trong vùng an toàn).
 const squareSvg = ({ attrs, inner }, size, pad = 4) => {
@@ -62,12 +62,19 @@ function ico(images) {
 
 // Component React của dấu: cùng hình, thuộc tính đổi sang kiểu JSX.
 const jsx = (text) => text.replace(/\s([a-z]+(?:-[a-z]+)+)=/g, (_, k) => ` ${k.replace(/-([a-z])/g, (__, c) => c.toUpperCase())}=`)
+// Dòng dài hơn printWidth 100 của frontend: mỗi thuộc tính một dòng như Prettier, để pre-commit không viết lại tệp sinh.
+function jsxLine(line) {
+  const m = /^( *)<([a-z]+)((?: [A-Za-z]+="[^"]*")+) \/>$/.exec(line)
+  if (line.length <= 100 || !m) return line
+  const [, pad, tag, attrs] = m
+  return [`${pad}<${tag}`, ...attrs.trim().match(/[A-Za-z]+="[^"]*"/g).map((a) => `${pad}  ${a}`), `${pad}/>`].join('\n')
+}
 const productMark = ({ attrs, inner }) => `// Dấu sản phẩm. TỆP SINH TỰ ĐỘNG bởi scripts/brand-icons.js từ docs/branding/catoro-mark.svg: đừng sửa tay.
-// Một màu currentColor, viewBox 24, vẽ trong vùng 4–20.
+// Một màu currentColor (nơi dùng đặt màu cam thương hiệu), viewBox 24.
 export default function ProductMark(props) {
   return (
     <svg viewBox="0 0 24 24"${jsx(attrText(attrs))} aria-hidden="true" {...props}>
-${inner.split('\n').map((l) => `      ${jsx(l.trim())}`).join('\n')}
+${inner.split('\n').map((l, i) => jsxLine(`      ${jsx((i ? l.replace(/^ {2}/, '') : l).trimEnd())}`)).join('\n')}
     </svg>
   )
 }
@@ -91,8 +98,8 @@ function write(rel, data) {
 async function main() {
   const mark = readMark()
   write('frontend/src/components/common/ProductMark.jsx', productMark(mark))
-  write('frontend/public/favicon.svg', tileSvg(mark))
-  write('desktop/src/pages/logo.svg', tileSvg(mark))
+  write('frontend/public/favicon.svg', markSvg(mark))
+  write('desktop/src/pages/logo.svg', markSvg(mark))
   write('cloud/src/views/brand_mark.js', cloudMark(mark))
 
   write('frontend/public/icons-app/icon-192.png', await png(squareSvg(mark, 192)))

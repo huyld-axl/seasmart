@@ -91,6 +91,7 @@ async function apiRoutes(fastify) {
 
   fastify.decorate('byMachine', byMachine)
   fastify.register(require('./services'))
+  fastify.register(require('./support'))
 }
 
 apiRoutes.signingInput = signingInput

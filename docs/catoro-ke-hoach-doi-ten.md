@@ -63,10 +63,10 @@ MCAH xuất hiện ở khoảng 330 tệp, chia ba lớp:
 
 ### 3.1 Logo tạm
 
-- Tệp nguồn duy nhất: `docs/branding/catoro-mark.svg`: dấu một màu `currentColor`, viewBox 24, vẽ trong vùng 4–20. Dấu tạm là **mèo thủy thủ** (ý người dùng, 2026-11-26: "Cat" trong Catoro): đầu mèo hai tai nhọn, mắt khoét rỗng, mũ thủy thủ có vành giữa hai tai. Rõ là tạm, chờ logo thật.
+- Tệp nguồn duy nhất: `docs/branding/catoro-mark.svg`: dấu một màu `currentColor`, viewBox 24. Từ 2026-12-08 là **con tàu** của logo trang giới thiệu (catoro-ldp `src/assets/icons/logo-ship.svg`), thay dấu tạm mèo thủy thủ. Logo trong app: dấu cam `#d9640b`, chữ "Cat" navy `#14284b` + "oro" cam (`ProductBrand`, không còn ô nền).
 - `node scripts/brand-icons.js` (chạy tay ở gốc repo, dùng `sharp` của `backend/`) sinh ra: `frontend/src/components/common/ProductMark.jsx` (tệp sinh, ghi rõ đừng sửa tay), `frontend/public/favicon.svg`, `frontend/public/icons-app/*.png` (192, 512, maskable có lề an toàn, apple-touch 180), `desktop/src/pages/logo.svg`, `desktop/build/icon.png`, `desktop/build/icon.ico` (16–256), `docs/branding/catoro-logo-{120,512}.png`. Ô nền `#003366` như logo cũ. Tệp không đổi nội dung thì không ghi lại.
 - Logo trong giao diện lấy từ các tệp trên: `ProductBrand` (sidebar, đăng nhập, trang lỗi) dùng `ProductMark`; trang tải, điều khoản, splash app dùng `favicon.svg` / `logo.svg`. Trang của máy chủ dịch vụ và email không có logo.
-- Có logo thật: thay hình trong `catoro-mark.svg` (giữ viewBox 24, một màu `currentColor`), chạy script, build bản mới. Logo nhiều màu thì cần sửa script (nền / màu dấu), làm khi có.
+- Script tô dấu cam `#d9640b`; favicon và logo màn chờ app là dấu cam nền trong; icon PNG / ICO (PWA, app máy tính) là dấu cam trên ô navy `#14284b`. Đổi logo: thay hình trong `catoro-mark.svg` (giữ viewBox 24, `currentColor`), chạy script, build bản mới.
 
 ### 3.2 Chữ người thấy (lớp A)
 

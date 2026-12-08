@@ -135,6 +135,34 @@ describe('tính năng qua máy chủ', () => {
   })
 })
 
+describe('yêu cầu hỗ trợ từ app', () => {
+  it('máy chính gửi yêu cầu sao lưu lên cloud: lưu kèm văn phòng, sai khoá / thiếu liên hệ bị từ chối', async () => {
+    const body = { kind: 'backup_cloud', provider: 'google_drive', contact_name: 'Chị Lan', contact: '0901 234 567', note: 'Muốn lưu lên Drive công ty', app_version: '0.9.18' }
+    const other = crypto.generateKeyPairSync('ed25519')
+    expect((await signed('POST', '/api/office/support-request', body, other.privateKey)).statusCode).toBe(401)
+    expect((await signed('POST', '/api/office/support-request', { ...body, contact: 'abc' })).statusCode).toBe(400)
+    expect((await signed('POST', '/api/office/support-request', { ...body, kind: 'khac' })).statusCode).toBe(400)
+    const res = await signed('POST', '/api/office/support-request', body)
+    expect(res.statusCode).toBe(201)
+    const { rows } = await pool().query('SELECT office_id, kind, provider, contact_name, contact, note FROM support_request')
+    expect(rows).toEqual([{ office_id: officeId, kind: 'backup_cloud', provider: 'google_drive', contact_name: 'Chị Lan', contact: '0901 234 567', note: 'Muốn lưu lên Drive công ty' }])
+    // Gửi lại cùng liên hệ trong 24 giờ: nhận nhưng không lưu thêm, không gửi thư lại.
+    const mails = mailer.sent.length
+    expect((await signed('POST', '/api/office/support-request', { ...body, contact: '0901.234.567' })).statusCode).toBe(201)
+    expect((await pool().query('SELECT COUNT(*)::int AS n FROM support_request')).rows[0].n).toBe(1)
+    expect(mailer.sent.length).toBe(mails)
+  })
+
+  it('mỗi văn phòng tối đa 5 yêu cầu / 24 giờ', async () => {
+    await pool().query('TRUNCATE support_request')
+    for (let i = 0; i < 5; i++) {
+      await pool().query("INSERT INTO support_request (office_id, kind, contact_name, contact) VALUES ($1, 'backup_cloud', 'X', $2)", [officeId, `09000000${i}0`])
+    }
+    const res = await signed('POST', '/api/office/support-request', { kind: 'backup_cloud', provider: 'dropbox', contact_name: 'B', contact: 'b@thu.vn' })
+    expect(res.statusCode).toBe(429)
+  })
+})
+
 describe('trang quản trị nội bộ', () => {
   it('chỉ admin CLOUD_ADMIN_EMAIL (mật khẩu + mã) vào được; thêm khách, thêm quản trị, khoá tài khoản, nhật ký', async () => {
     const config = require('../src/config')

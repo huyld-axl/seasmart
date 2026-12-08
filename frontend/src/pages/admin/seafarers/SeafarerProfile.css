@@ -101,6 +101,8 @@
 .crew-certs__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-height: 32px; }
 .crew-certs__title { margin: 0; padding-left: 13px; color: var(--foreground); font-size: 15px; font-weight: 600; line-height: 32px; }
 .crew-certs__scan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 16px; }
+.crew-certs__back { width: 100%; padding: 16px; }
+.crew-certs__back .ds-drop__title { display: block; }
 .crew-certs__alerts { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
 .crew-certs__renew { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
 .crew-certs__newtype { display: flex; gap: 8px; padding: 8px; border-top: 1px solid var(--border); }
@@ -180,7 +182,7 @@
 /* Khung có bảng InfoTable ngay dưới tiêu đề (thông tin chung hợp đồng). */
 .crew-panel--table .crew-panel__head { padding: 8px 12px; border-bottom: 1px solid var(--border); }
 .crew-panel--table .crew-panel__title { font-size: 14px; }
-.crew-panel--table .crew-panel__head { background: color-mix(in srgb, var(--primary) 14%, var(--surface)); }
+.crew-panel--table .crew-panel__head { background: var(--panel-head-bg); }
 .sea-svc__body { padding: 12px; }
 @media (max-width: 639px) {
   .sea-svc .crew-panel__head .ant-btn { min-height: 40px; }
@@ -189,7 +191,7 @@
 /* Khung chung cho mọi khối / tab ở màn chi tiết và form: đầu khung nền nhấn, gọn; thân khung đệm nhỏ.
    Bảng (ds-ctable) đặt trong khung thì bỏ viền riêng, sát mép khung. */
 .crew-panel { border-radius: 12px; }
-.crew-panel__head { gap: 8px; min-height: 36px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--primary) 14%, var(--surface)); }
+.crew-panel__head { gap: 8px; min-height: 36px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--panel-head-bg); }
 .crew-panel__title { display: flex; align-items: baseline; gap: 8px; font-size: 14px; }
 .crew-panel__body { padding: 10px 12px; }
 .crew-panel__acts { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
@@ -220,3 +222,20 @@
   .crew-panel .ant-table-thead > tr > th:last-child, .crew-panel .ant-table-tbody > tr.ant-table-row > td:last-child { padding-right: 10px !important; }
   .crew-panel .ant-table .ds-cell2 { line-height: 1.3; }
 }
+
+/* Quét CCCD hai mặt: hai bước, bước đang làm hiện khung chọn ảnh. */
+.cccd-steps { display: grid; gap: 16px; margin: 16px 0 0; padding: 0; list-style: none; }
+.cccd-steps__item { display: grid; gap: 8px; min-width: 0; }
+.cccd-steps__title { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-weight: 500; }
+.cccd-steps__item.is-current .cccd-steps__title { color: var(--foreground); }
+.cccd-steps__no {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  font-size: 12px;
+}
+.cccd-steps__item.is-current .cccd-steps__no { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
+.cccd-steps__done { color: var(--success); font-size: 20px; }

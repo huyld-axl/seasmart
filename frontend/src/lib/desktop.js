@@ -13,6 +13,11 @@ export const desktop = {
   getSettings: () => bridge().getSettings(),
   saveSettings: (settings) => bridge().saveSettings(settings),
   checkUpdate: () => bridge().checkUpdate(),
+  // Bản mới đã thấy khi app tự kiểm ({ version, notes, size, has_migrations } hoặc null); bấm mục "Có bản cập nhật" thì cài.
+  // App bản cũ chưa có các hàm này: coi như không có bản mới.
+  updateStatus: () => bridge().updateStatus?.() ?? Promise.resolve(null),
+  installUpdate: () => bridge().installUpdate(),
+  onUpdateAvailable: (fn) => bridge().onUpdateAvailable?.(fn) ?? (() => {}),
   // Phiên (docs/catoro-ke-hoach-desktop-gd2.md 4.1): giao diện không giữ token; app gắn token khi chuyển tiếp /api.
   session: () => bridge().session(),
   onSessionChanged: (fn) => bridge().onSessionChanged(fn),
@@ -40,10 +45,20 @@ export const desktop = {
   // Giai đoạn 6: có gì mới.
   whatsNew: () => bridge().whatsNew(),
   whatsNewSeen: () => bridge().whatsNewSeen(),
+  // Gỡ Catoro khỏi máy (chỉ gỡ chương trình, giữ dữ liệu).
+  uninstallInfo: () => bridge().uninstallInfo(),
+  uninstall: () => bridge().uninstall(),
   // Giai đoạn 4: thư mục hồ sơ.
   openFolder: (seafarerId) => bridge().openFolder(seafarerId),
   exportFolder: (opts) => bridge().exportFolder(opts),
   onExportProgress: (fn) => bridge().onExportProgress(fn),
+  // Sao lưu do văn phòng tự đặt (desktop/src/user-backup.js): chỉ máy chính.
+  backupStatus: () => bridge().backupStatus(),
+  backupChooseDir: () => bridge().backupChooseDir(),
+  backupConfigure: (opts) => bridge().backupConfigure(opts),
+  backupRun: () => bridge().backupRun(),
+  backupOpenDir: () => bridge().backupOpenDir(),
+  backupCloudRequest: (request) => bridge().backupCloudRequest(request),
 }
 
 // Lỗi từ app (ipcRenderer.invoke) kèm tiền tố kỹ thuật; bỏ đi cho người dùng đọc.

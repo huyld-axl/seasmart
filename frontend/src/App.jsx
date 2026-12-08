@@ -1,10 +1,11 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { createBrowserRouter, RouterProvider, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ConfigProvider, App as AntApp } from 'antd'
 // Bản ESM: bản CommonJS 'antd/locale/vi_VN' qua Vite thành { default: … }, ConfigProvider rơi về tiếng Anh.
 import viVN from 'antd/es/locale/vi_VN'
-import { antTheme, antThemePhone } from './theme/tokens'
+import { makeAntTheme, makeAntThemePhone } from './theme/tokens'
+import useThemeStore from './stores/themeStore'
 import useViewport from './hooks/useViewport'
 
 import ProtectedRoute from './components/common/ProtectedRoute'
@@ -48,6 +49,8 @@ import NoRolePage from './pages/errors/NoRolePage'
 import RoleMatrixPage from './pages/admin/roles/RoleMatrixPage'
 import KpiTargetPage from './pages/admin/settings/KpiTargetPage'
 import DeviceSettingsPage from './pages/admin/settings/DeviceSettingsPage'
+import AppInfoPage from './pages/admin/settings/AppInfoPage'
+import SettingsPage from './pages/admin/settings/SettingsPage'
 import DevicesPage from './pages/admin/devices/DevicesPage'
 import FirstRunPage from './pages/desktop/FirstRunPage'
 import { isDesktop } from './lib/desktop'
@@ -136,6 +139,8 @@ function AppRoutes() {
       >
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/device-settings" element={<DeviceSettingsPage />} />
+        <Route path="/device-settings/app-info" element={<AppInfoPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
         <Route path="/seafarers" element={guard('seafarer.view', <SeafarerListPage />)} />
         <Route path="/seafarers/new" element={guard('seafarer.create', <SeafarerFormPage />)} />
         <Route
@@ -199,10 +204,13 @@ function AppRoutes() {
 const router = createBrowserRouter([{ path: '*', element: <AppRoutes /> }])
 
 // Điện thoại dùng theme có ô nhập 44px, chữ gõ 16px (theme/tokens.js); xoay máy / kéo cửa sổ qua mốc 640px thì đổi theo.
+// Theme giao diện (Cài đặt > Giao diện) đổi cả token antd lẫn biến CSS (stores/themeStore.js).
 function ThemeProvider({ children }) {
   const { isPhone } = useViewport()
+  const themeKey = useThemeStore((state) => state.theme)
+  const theme = useMemo(() => (isPhone ? makeAntThemePhone(themeKey) : makeAntTheme(themeKey)), [isPhone, themeKey])
   return (
-    <ConfigProvider locale={viVN} theme={isPhone ? antThemePhone : antTheme}>
+    <ConfigProvider locale={viVN} theme={theme}>
       {children}
     </ConfigProvider>
   )

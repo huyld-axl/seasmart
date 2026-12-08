@@ -4,7 +4,7 @@
 .rq { margin: 4px 0 0; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 16px; background: var(--surface); }
 .rq--changed { border-color: var(--border-focus); box-shadow: 0 0 0 2px var(--ring-focus); }
 .rq__head, .rq__row { display: grid; grid-template-columns: minmax(0, 1fr) 168px 40px; align-items: center; gap: 0 16px; padding: 8px 16px; }
-.rq__head { background: var(--table-header); color: var(--primary); font-size: 12px; font-weight: 500; border-bottom: 2px solid var(--primary); }
+.rq__head { background: var(--table-header); color: var(--table-header-text); font-size: 12px; font-weight: 500; border-bottom: 2px solid var(--table-header-text); }
 .rq__group + .rq__group { border-top: 1px solid var(--border-strong); }
 .rq__group-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 16px 8px; background: var(--table-header); }
 .rq__group-title { margin: 0; color: var(--primary); font-size: 14px; font-weight: 600; }

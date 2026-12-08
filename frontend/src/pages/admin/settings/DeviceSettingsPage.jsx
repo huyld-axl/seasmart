@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Button, Card, Form, Input, InputNumber, Modal, Radio, Select, Skeleton, Switch } from 'antd'
 import { SegmentedPick } from '../fleet/FleetParts'
@@ -9,7 +9,6 @@ import api from '../../../api/client'
 import apiErrorText from '../../../utils/apiError'
 import PinCard from './PinCard'
 import ThemeSettingsCard from './ThemeSettingsCard'
-import UninstallCard from './UninstallCard'
 import { desktop, isDesktop, useDeviceSettings, useSaveDeviceSettings } from '../../../lib/desktop'
 
 const PROVIDERS = [
@@ -183,6 +182,9 @@ export default function DeviceSettingsPage() {
             {release.data.notes ? <Button onClick={() => setNotesOpen(true)}>Xem có gì mới</Button> : null}
             <Button type="primary" onClick={() => desktop.checkUpdate()}>Kiểm bản mới</Button>
           </div>
+          <div style={{ textAlign: 'right', marginTop: 8 }}>
+            <Link to="/device-settings/app-info" className="muted" style={{ fontSize: 12 }}>Thông tin app</Link>
+          </div>
           <Modal open={notesOpen} title={`Có gì mới trong Catoro ${release.data.version}`} onCancel={() => setNotesOpen(false)} footer={null}>
             <NotesList notes={release.data.notes} />
           </Modal>
@@ -206,8 +208,6 @@ export default function DeviceSettingsPage() {
           </div>
         </Card>
       ) : null}
-
-      <UninstallCard />
     </div>
   )
 }

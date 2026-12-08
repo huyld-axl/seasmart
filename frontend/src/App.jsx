@@ -49,6 +49,7 @@ import NoRolePage from './pages/errors/NoRolePage'
 import RoleMatrixPage from './pages/admin/roles/RoleMatrixPage'
 import KpiTargetPage from './pages/admin/settings/KpiTargetPage'
 import DeviceSettingsPage from './pages/admin/settings/DeviceSettingsPage'
+import AppInfoPage from './pages/admin/settings/AppInfoPage'
 import SettingsPage from './pages/admin/settings/SettingsPage'
 import DevicesPage from './pages/admin/devices/DevicesPage'
 import FirstRunPage from './pages/desktop/FirstRunPage'
@@ -138,6 +139,7 @@ function AppRoutes() {
       >
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/device-settings" element={<DeviceSettingsPage />} />
+        <Route path="/device-settings/app-info" element={<AppInfoPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/seafarers" element={guard('seafarer.view', <SeafarerListPage />)} />
         <Route path="/seafarers/new" element={guard('seafarer.create', <SeafarerFormPage />)} />

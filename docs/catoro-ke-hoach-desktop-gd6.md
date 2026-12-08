@@ -98,7 +98,7 @@
 - Windows: `installer.nsh` `customUnInstall` thêm trang có ô "Xoá cả dữ liệu trên máy này" (mặc định bỏ trống); tích thì hỏi lại lần hai rồi xoá `%APPDATA%\MCAH` và `Tài liệu\MCAH - Hồ sơ`. Không tích: giữ nguyên, cài lại là dùng tiếp.
 - Ubuntu: `apt remove` không đụng `~/.config/MCAH` hay thư mục hồ sơ (mặc định của dpkg); hướng dẫn ghi lệnh xoá tay.
 - Gỡ trên máy chính đang có máy nhân viên: không chặn (người dùng tự chịu), hướng dẫn nhắc chuyển máy chính trước.
-- Gỡ ngay trong app (2026-12-08): Cài đặt trên máy này → "Gỡ Catoro khỏi máy này" (`desktop/src/uninstall.js`). App tắt hẳn cơ sở dữ liệu rồi: Windows mở `Uninstall Catoro.exe` (câu hỏi xoá dữ liệu như trên, mặc định giữ); macOS chuyển `Catoro.app` vào Thùng rác (không đụng `~/Library/Application Support/MCAH`); Ubuntu chạy `pkexec dpkg -r <gói>` (hỏi mật khẩu máy, không đụng `~/.config/MCAH`). Gỡ không được thì báo lỗi và mở lại app. Bản dev hoặc cài kiểu khác: nút tắt, hiện cách gỡ tay.
+- Gỡ ngay trong app (2026-12-08): Cài đặt trên máy này → link nhỏ "Thông tin app" ở khung Cập nhật → nút nhỏ, mờ "Gỡ Catoro khỏi máy này" ở cuối trang (cố ý khó thấy) (`desktop/src/uninstall.js`). App tắt hẳn cơ sở dữ liệu rồi: Windows mở `Uninstall Catoro.exe` (câu hỏi xoá dữ liệu như trên, mặc định giữ); macOS chuyển `Catoro.app` vào Thùng rác (không đụng `~/Library/Application Support/MCAH`); Ubuntu chạy `pkexec dpkg -r <gói>` (hỏi mật khẩu máy, không đụng `~/.config/MCAH`). Gỡ không được thì báo lỗi và mở lại app. Bản dev hoặc cài kiểu khác: nút tắt, hiện cách gỡ tay.
 
 ### 3.7 Trang Tải về
 

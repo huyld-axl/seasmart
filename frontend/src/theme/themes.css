@@ -20,9 +20,8 @@
   letter-spacing: 0;
 }
 
-/* Thẻ: trắng, bo 20px, bóng mờ thay vì viền xám. */
+/* Thẻ: trắng, bo 20px, viền mảnh và bóng mờ. */
 [data-theme='harbor'] :is(.ds-card, .ant-card, .sf-panel, .ds-track, .ds-uploads, .rv-pane) {
-  border-color: #ffffff;
   box-shadow: var(--card-shadow);
 }
 [data-theme='harbor'] .ds-card:has(> .ds-toolbar) {
@@ -30,7 +29,6 @@
   box-shadow: none;
 }
 [data-theme='harbor'] .ds-card:has(> .ds-toolbar) > * {
-  border-color: #ffffff;
   box-shadow: var(--card-shadow);
 }
 

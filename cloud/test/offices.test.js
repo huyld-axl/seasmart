@@ -146,6 +146,20 @@ describe('yêu cầu hỗ trợ từ app', () => {
     expect(res.statusCode).toBe(201)
     const { rows } = await pool().query('SELECT office_id, kind, provider, contact_name, contact, note FROM support_request')
     expect(rows).toEqual([{ office_id: officeId, kind: 'backup_cloud', provider: 'google_drive', contact_name: 'Chị Lan', contact: '0901 234 567', note: 'Muốn lưu lên Drive công ty' }])
+    // Gửi lại cùng liên hệ trong 24 giờ: nhận nhưng không lưu thêm, không gửi thư lại.
+    const mails = mailer.sent.length
+    expect((await signed('POST', '/api/office/support-request', { ...body, contact: '0901.234.567' })).statusCode).toBe(201)
+    expect((await pool().query('SELECT COUNT(*)::int AS n FROM support_request')).rows[0].n).toBe(1)
+    expect(mailer.sent.length).toBe(mails)
+  })
+
+  it('mỗi văn phòng tối đa 5 yêu cầu / 24 giờ', async () => {
+    await pool().query('TRUNCATE support_request')
+    for (let i = 0; i < 5; i++) {
+      await pool().query("INSERT INTO support_request (office_id, kind, contact_name, contact) VALUES ($1, 'backup_cloud', 'X', $2)", [officeId, `09000000${i}0`])
+    }
+    const res = await signed('POST', '/api/office/support-request', { kind: 'backup_cloud', provider: 'dropbox', contact_name: 'B', contact: 'b@thu.vn' })
+    expect(res.statusCode).toBe(429)
   })
 })
 

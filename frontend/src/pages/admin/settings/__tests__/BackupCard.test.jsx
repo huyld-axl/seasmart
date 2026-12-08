@@ -44,7 +44,7 @@ it('chưa chọn nơi lưu: nút Sao lưu ngay tắt', async () => {
 it('Google Drive / cloud: gửi yêu cầu cho hỗ trợ Catoro qua form', async () => {
   show({})
   fireEvent.click(await screen.findByRole('button', { name: 'Google Drive, cloud…' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Liên hệ hỗ trợ' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Yêu cầu hỗ trợ' }))
   fireEvent.change(await screen.findByLabelText('Người liên hệ'), { target: { value: 'Chị Lan' } })
   fireEvent.change(screen.getByLabelText('Số điện thoại hoặc email'), { target: { value: '0901234567' } })
   desktop.backupCloudRequest.mockResolvedValue({ ...BASE, cloudRequestAt: '2026-12-08T03:00:00Z' })

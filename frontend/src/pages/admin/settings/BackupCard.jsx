@@ -169,10 +169,10 @@ export default function BackupCard() {
 
       {where === 'cloud' ? (
         <div style={{ marginTop: 12 }}>
-          <p style={{ marginTop: 0 }}>
-            Lưu lên Google Drive, OneDrive, Dropbox hay cloud riêng của văn phòng do hỗ trợ Catoro thiết lập theo từng văn phòng. Gửi yêu cầu,
-            bên Catoro sẽ liên hệ lại.
+          <p style={{ marginTop: 0, marginBottom: 4 }}>
+            <b>Muốn sao lưu lên Google Drive, OneDrive, Dropbox…?</b>
           </p>
+          <p className="muted" style={{ marginTop: 0 }}>Gửi yêu cầu, Catoro sẽ liên hệ để thiết lập riêng cho văn phòng.</p>
           {s.cloudRequestAt ? (
             <Alert style={{ marginBottom: 12 }} type="success" showIcon message={`Đã gửi yêu cầu lúc ${formatDateTime(s.cloudRequestAt)}. Hỗ trợ Catoro sẽ liên hệ lại.`} />
           ) : null}
@@ -184,7 +184,7 @@ export default function BackupCard() {
                 setCloudOpen(true)
               }}
             >
-              Liên hệ hỗ trợ
+              Yêu cầu hỗ trợ
             </Button>
           ) : null}
         </div>
@@ -320,10 +320,10 @@ export default function BackupCard() {
         </div>
       ) : null}
 
-      <Modal open={cloudOpen} title="Lưu lên Google Drive / cloud" okText="Gửi yêu cầu" cancelText="Huỷ" onOk={sendCloudRequest} confirmLoading={busy} onCancel={() => setCloudOpen(false)}>
-        <p style={{ marginTop: 0 }}>Hỗ trợ Catoro sẽ gọi hoặc email lại để thiết lập cho văn phòng.</p>
+      <Modal open={cloudOpen} title="Yêu cầu sao lưu lên cloud" okText="Gửi yêu cầu" cancelText="Huỷ" onOk={sendCloudRequest} confirmLoading={busy} onCancel={() => setCloudOpen(false)}>
+        <p style={{ marginTop: 0 }}>Catoro sẽ gọi hoặc email lại để thiết lập.</p>
         <Form form={form} layout="vertical" requiredMark={false}>
-          <Form.Item name="provider" label="Muốn lưu lên" rules={[{ required: true, message: 'Chọn dịch vụ' }]}>
+          <Form.Item name="provider" label="Muốn sao lưu lên" rules={[{ required: true, message: 'Chọn dịch vụ' }]}>
             <Select options={PROVIDER_OPTIONS} />
           </Form.Item>
           <Form.Item name="contactName" label="Người liên hệ" rules={[{ required: true, whitespace: true, message: 'Nhập tên người liên hệ' }]}>

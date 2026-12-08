@@ -125,3 +125,16 @@ describe('báo lỗi từ app', () => {
     expect((await browser().get(`${A}/bug-reports`)).headers.location).toContain(`${I}/login?next=`)
   })
 })
+
+describe('khách liên hệ', () => {
+  it('gộp hai loại: form trang giới thiệu và yêu cầu hỗ trợ từ app; lọc được từng loại', async () => {
+    await pool().query("INSERT INTO lead (name, company, contact, page) VALUES ('Khách LDP', 'Cty LDP', '0901111111', '/intro')")
+    await pool().query("INSERT INTO support_request (office_id, kind, provider, contact_name, contact, note) VALUES ($1, 'backup_cloud', 'google_drive', 'Chị Lan', '0902222222', 'Drive công ty')", [office.id])
+    const all = (await b.get(`${A}/leads`)).body
+    for (const text of ['Khách LDP', 'Trang giới thiệu', 'Chị Lan', 'Yêu cầu hỗ trợ (app)', 'Sao lưu lên Google Drive / cloud · Google Drive', 'Drive công ty']) expect(all).toContain(text)
+    const app = (await b.get(`${A}/leads?loai=app`)).body
+    expect(app).toContain('Chị Lan')
+    expect(app).not.toContain('Khách LDP')
+    expect((await b.get(`${A}/leads?loai=ldp`)).body).not.toContain('Chị Lan')
+  })
+})

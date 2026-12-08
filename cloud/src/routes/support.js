@@ -54,7 +54,7 @@ async function supportRoutes(fastify) {
         await mailer.send({
           to,
           subject: `Yêu cầu hỗ trợ: ${KINDS[r.kind]} (${office.name})`,
-          text: `Văn phòng ${office.name} gửi yêu cầu hỗ trợ từ app (#${row.id}).\n\nLoại: ${KINDS[r.kind]}\nDịch vụ: ${PROVIDERS[r.provider] || '—'}\nNgười liên hệ: ${r.contactName}\nLiên hệ: ${r.contact}\nGhi chú: ${r.note || '—'}\nPhiên bản app: ${r.appVersion || '—'}\n\nXem tất cả ở khu quản trị, mục Yêu cầu hỗ trợ.`,
+          text: `Văn phòng ${office.name} gửi yêu cầu hỗ trợ từ app (#${row.id}).\n\nLoại: ${KINDS[r.kind]}\nDịch vụ: ${PROVIDERS[r.provider] || '—'}\nNgười liên hệ: ${r.contactName}\nLiên hệ: ${r.contact}\nGhi chú: ${r.note || '—'}\nPhiên bản app: ${r.appVersion || '—'}\n\nXem tất cả ở khu quản trị, mục Khách liên hệ.`,
         })
       } catch (error) {
         request.log.error({ err: error }, 'Không gửi được thư báo yêu cầu hỗ trợ')

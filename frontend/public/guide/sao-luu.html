@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sao lưu dữ liệu · Hướng dẫn Catoro</title>
+<meta name="description" content="Tự sao lưu dữ liệu máy chính ra USB, ổ cứng rời: chọn nơi lưu, đặt lịch, xem nhật ký, khi báo lỗi.">
+<link rel="stylesheet" href="assets/guide.css">
+<script src="assets/guide.js"></script>
+</head>
+<body data-page="sao-luu">
+<!-- Bài hướng dẫn. Mục lục bên trái, đường dẫn, "Trên trang này", bài liên quan và bài trước / sau do assets/guide.js dựng từ danh mục bài (GUIDE). -->
+<div class="page">
+  <main class="article">
+    <header>
+      <div class="kicker">Quản trị văn phòng</div>
+      <h1>Sao lưu dữ liệu</h1>
+      <p class="lead">Máy chính tự sao lưu dữ liệu văn phòng ra USB, ổ cứng rời hoặc thư mục tuỳ chọn theo lịch bạn đặt.</p>
+    </header>
+    <section id="sao-luu">
+
+  <p>Toàn bộ dữ liệu văn phòng (cơ sở dữ liệu và thư mục hồ sơ) chỉ nằm trên máy chính. Ổ đĩa hỏng, mất máy hay dính mã độc là mất dữ liệu, nên quản trị văn phòng bật tự sao lưu ngay sau khi cài máy chính. Thẻ <b>Sao lưu dữ liệu</b> nằm ở cuối <span class="ui">Cài đặt trên máy này</span>, chỉ có trên máy chính; chỉ quản trị đổi được nơi lưu và lịch.</p>
+  <figure>
+    <a href="anh/sao-luu.webp" target="_blank" rel="noopener"><img src="anh/sao-luu.webp" width="1520" height="504" loading="lazy" alt="Thẻ Sao lưu dữ liệu: lần gần nhất, nơi lưu, lịch tự sao lưu"></a>
+    <figcaption>Thẻ Sao lưu dữ liệu: lần sao lưu gần nhất, nơi lưu, lịch tự sao lưu và lần tới.</figcaption>
+  </figure>
+
+  <h3 id="bat-tu-sao-luu">Bật tự sao lưu</h3>
+  <ol class="steps">
+    <li><span>Cắm USB hoặc ổ cứng rời vào máy chính.</span></li>
+    <li><span>Ở dòng <b>Nơi lưu</b> bấm <span class="ui">Chọn</span>, chọn ổ USB hoặc thư mục. Catoro tạo thư mục con <b>Catoro - Sao lưu</b> ở đó.</span></li>
+    <li><span>Ở dòng <b>Tự sao lưu</b> bấm <span class="ui">Đổi</span>, chọn <b>Hằng ngày</b>, <b>Hằng tuần</b> (thứ mấy) hoặc <b>Hằng tháng</b> (mùng 1, mùng 10, ngày 15 hoặc cuối tháng), chọn giờ và số bản giữ lại, rồi bấm <span class="ui">Lưu</span>.</span></li>
+    <li><span>Bấm <span class="ui">Sao lưu ngay</span> một lần để chắc nơi lưu dùng được. Xong thì dòng <b>Lần gần nhất</b> ghi giờ và dung lượng.</span></li>
+  </ol>
+  <figure>
+    <a href="anh/sao-luu-lich.webp" target="_blank" rel="noopener"><img src="anh/sao-luu-lich.webp" width="1040" height="644" loading="lazy" alt="Hộp Tự sao lưu: chọn hằng ngày, hằng tuần, hằng tháng, giờ và số bản giữ lại" style="max-width: 520px"></a>
+    <figcaption>Hộp Tự sao lưu: lịch, giờ và số bản giữ lại.</figcaption>
+  </figure>
+  <p class="note">Nên chọn USB hoặc ổ cứng rời, không chọn ổ đĩa đang chứa dữ liệu: ổ đó hỏng là mất cả bản sao lưu. Chọn cùng ổ thì thẻ nhắc màu vàng.</p>
+
+  <h3 id="catoro-tu-lam-gi">Catoro tự làm gì</h3>
+  <ul>
+    <li>Đến giờ thì sao lưu, không cần ai bấm. Mỗi lần là một tệp <b>.zip</b> có cả cơ sở dữ liệu và thư mục hồ sơ, Catoro kiểm tệp xong mới giữ.</li>
+    <li>Chỉ giữ số bản mới nhất bạn chọn, bản cũ hơn tự xoá. Tệp khác trong thư mục không bị đụng tới.</li>
+    <li>Lỡ giờ vì tắt máy hay đóng Catoro thì làm bù ngay khi mở lại app.</li>
+    <li>Lỗi thì báo trên thẻ và tự thử lại một lần sau 5 phút. Vẫn lỗi thì dừng, chờ lịch kế tiếp hoặc bạn bấm <span class="ui">Sao lưu ngay</span>.</li>
+    <li>USB rút ra cắm lại, hay cắm sang cổng khác làm đổi tên ổ (E: thành F:), Catoro vẫn tự nhận ra đúng USB cũ.</li>
+  </ul>
+
+  <h3 id="khi-the-bao-loi">Khi thẻ báo lỗi</h3>
+  <div class="tbl"><table>
+    <tr><th>Thẻ báo</th><th>Làm gì</th></tr>
+    <tr><td>Không thấy nơi sao lưu. USB chưa cắm?</td><td>Cắm lại USB hoặc ổ cứng rời đã chọn. Không còn USB đó thì bấm <span class="ui">Đổi</span> ở dòng Nơi lưu để chọn chỗ mới.</td></tr>
+    <tr><td>Đã lỡ hai lần sao lưu theo lịch</td><td>Kiểm USB đã cắm chưa, máy chính có bật và mở Catoro đúng giờ không, rồi bấm <span class="ui">Sao lưu ngay</span>.</td></tr>
+    <tr><td>Lỗi: … (đỏ)</td><td>Đọc dòng lỗi, thường là USB đầy hoặc bị rút giữa chừng. Dọn chỗ hoặc cắm lại rồi bấm <span class="ui">Sao lưu ngay</span>. Bấm <span class="ui">Nhật ký</span> để xem các lần trước.</td></tr>
+    <tr><td>Nơi lưu cùng ổ đĩa với dữ liệu</td><td>Bấm <span class="ui">Đổi</span> ở dòng Nơi lưu, chọn USB hoặc ổ cứng rời.</td></tr>
+  </table></div>
+  <p>Đổi nơi lưu thì các bản cũ vẫn nằm ở nơi cũ, bản mới lưu vào nơi mới. Mọi lần đổi nơi lưu hay lịch đều ghi lại ai đổi trong <span class="ui">Nhật ký</span>.</p>
+
+  <h3 id="sao-luu-len-cloud">Sao lưu lên Google Drive, OneDrive…</h3>
+  <p>Catoro không tự đẩy dữ liệu lên cloud. Muốn có bản trên Google Drive, OneDrive hay Dropbox, bấm <span class="ui">Sao lưu lên Google Drive, OneDrive…?</span> ở cuối thẻ, chọn dịch vụ, để lại người liên hệ và số điện thoại hoặc email rồi bấm <span class="ui">Gửi yêu cầu</span>. Bộ phận hỗ trợ Catoro sẽ liên hệ lại để cài đặt cùng văn phòng.</p>
+
+  <h3 id="lay-lai-du-lieu">Lấy lại dữ liệu từ bản sao lưu</h3>
+  <p>Máy chính hỏng hay cần chuyển sang máy mới: giữ USB có thư mục <b>Catoro - Sao lưu</b> và liên hệ hỗ trợ Catoro. Hỗ trợ sẽ khôi phục dữ liệu từ tệp sao lưu mới nhất. Không tự giải nén tệp .zip đè lên dữ liệu đang dùng.</p>
+    </section>
+  </main>
+</div>
+</body>
+</html>

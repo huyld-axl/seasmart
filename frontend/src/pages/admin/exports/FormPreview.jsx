@@ -14,7 +14,7 @@ const SHEET_CSS = `
 html.grid td{box-shadow:inset 0 0 0 .5px #c4c4cc}
 html.edit td[data-cell]{cursor:text}
 html.edit td[data-cell]:hover{outline:1px dashed #71717a;outline-offset:-1px}
-html.edit td[data-cell]:focus{outline:2px solid #003366;outline-offset:-1px;background:#fff}
+html.edit td[data-cell]:focus{outline:2px solid #d9640b;outline-offset:-1px;background:#fff}
 html.edit:not(.fill-highlight) td.ed{background:#fff4d6 !important;box-shadow:inset 0 -2px 0 #b45309}
 html.fill-highlight td.ed{box-shadow:inset 0 -2px 0 #b45309}
 html.fill-highlight [data-fill-state="filled"],html.fill-highlight td[data-fill-state="filled"] *{color:#b91c1c !important}

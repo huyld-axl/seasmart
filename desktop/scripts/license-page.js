@@ -45,12 +45,12 @@ ${p.body}
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <title>Catoro - Điều khoản và quyền riêng tư</title>
 <style>
-  body { margin: 0; padding: 12px 16px; background: #ffffff; color: #2c2c2c; font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 13px; line-height: 1.6; }
-  h1 { margin: 8px 0 4px; font-size: 16px; color: #003366; }
+  body { margin: 0; padding: 12px 16px; background: #ffffff; color: #14284b; font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 13px; line-height: 1.6; }
+  h1 { margin: 8px 0 4px; font-size: 16px; color: #c4580a; }
   p { margin: 0 0 8px; }
-  .muted { color: #707070; font-size: 12px; }
+  .muted { color: #4b5e78; font-size: 12px; }
   .doc { margin-bottom: 12px; }
-  a { color: #003366; }
+  a { color: #c4580a; }
   hr { border: 0; border-top: 1px solid #e5e6ea; margin: 16px 0; }
 </style>
 </head>

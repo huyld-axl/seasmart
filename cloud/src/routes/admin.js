@@ -16,19 +16,19 @@ const { adminSession } = require('./internal_login')
 // Gốc trang quản trị. nginx giữ nguyên tiền tố /internal khi chuyển vào nên route trong máy chủ = đường công khai.
 const A = `${config.internalBase}/admin`
 
-const CSS = `body{margin:0;font:14px/1.5 Inter,system-ui,sans-serif;background:#eef0f4;color:#2c2c2c}main{max-width:1100px;margin:24px auto;padding:0 16px;display:grid;gap:14px}
-h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;background:#fff}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #e5e6ea;vertical-align:top}
-th{color:#707070;font-weight:500}.scroll{overflow-x:auto;background:#fff;border-radius:12px}.scroll table{min-width:820px}
-.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#e7e8ec;white-space:nowrap}.tag.err{background:#fef2f2;color:#c10007}.tag.ok{background:#ecfdf5;color:#007a55}.tag.warn{background:#fffbeb;color:#bb4d00}
-button,.btn{font:inherit;border:1px solid #d3d5db;background:#fff;color:#2c2c2c;border-radius:999px;padding:6px 14px;cursor:pointer;text-decoration:none;display:inline-block}
-.pri{background:#003366;border-color:#003366;color:#fff}.danger{background:#c10007;border-color:#c10007;color:#fff}
-.tabs{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.tabs a{padding:6px 12px;border-radius:999px;color:#2c2c2c;text-decoration:none}.tabs a.on{background:#fff;font-weight:600;border:1px solid #e5e6ea}
-.who{margin-left:auto;font-size:12px;color:#707070}.who a{color:#003366}.muted{color:#707070}.small{font-size:12px}.mono{font-family:ui-monospace,monospace;white-space:nowrap}
+const CSS = `body{margin:0;font:14px/1.5 Inter,system-ui,sans-serif;background:#f3f6f9;color:#14284b}main{max-width:1100px;margin:24px auto;padding:0 16px;display:grid;gap:14px}
+h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;background:#fff}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #c3cfdc;vertical-align:top}
+th{color:#4b5e78;font-weight:500}.scroll{overflow-x:auto;background:#fff;border-radius:12px}.scroll table{min-width:820px}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#e4ecf4;white-space:nowrap}.tag.err{background:#fef2f2;color:#c10007}.tag.ok{background:#ecfdf5;color:#007a55}.tag.warn{background:#fffbeb;color:#bb4d00}
+button,.btn{font:inherit;border:1px solid #a3b3c5;background:#fff;color:#14284b;border-radius:999px;padding:6px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+.pri{background:#c4580a;border-color:#c4580a;color:#fff}.danger{background:#c10007;border-color:#c10007;color:#fff}
+.tabs{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.tabs a{padding:6px 12px;border-radius:999px;color:#14284b;text-decoration:none}.tabs a.on{background:#fff;font-weight:600;border:1px solid #c3cfdc}
+.who{margin-left:auto;font-size:12px;color:#4b5e78}.who a{color:#c4580a}.muted{color:#4b5e78}.small{font-size:12px}.mono{font-family:ui-monospace,monospace;white-space:nowrap}
 .card{background:#fff;border-radius:12px;padding:16px;display:grid;gap:12px}.row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
-label{display:grid;gap:4px;font-size:13px;flex:1;min-width:200px}input,textarea{font:inherit;border:1px solid #d3d5db;border-radius:8px;padding:8px 10px}textarea{min-height:80px}
+label{display:grid;gap:4px;font-size:13px;flex:1;min-width:200px}input,textarea{font:inherit;border:1px solid #a3b3c5;border-radius:8px;padding:8px 10px}textarea{min-height:80px}
 .field-err{color:#c10007;font-size:12px}.banner{padding:10px 12px;border-radius:8px;font-size:13px}.banner.err{background:#fef2f2;color:#c10007}.banner.warn{background:#fffbeb;color:#bb4d00}.banner.ok{background:#ecfdf5;color:#007a55}
-.chips{display:flex;gap:6px;flex-wrap:wrap}.chips a{padding:4px 10px;border-radius:999px;font-size:12px;background:#fff;border:1px solid #e5e6ea;color:#2c2c2c;text-decoration:none}.chips a.on{background:#e7e8ec;font-weight:600}
-.bigcode{font-family:ui-monospace,monospace;font-size:24px;letter-spacing:.06em;text-align:center;padding:14px;background:#e7e8ec;border-radius:8px;user-select:all}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips a{padding:4px 10px;border-radius:999px;font-size:12px;background:#fff;border:1px solid #c3cfdc;color:#14284b;text-decoration:none}.chips a.on{background:#e4ecf4;font-weight:600}
+.bigcode{font-family:ui-monospace,monospace;font-size:24px;letter-spacing:.06em;text-align:center;padding:14px;background:#e4ecf4;border-radius:8px;user-select:all}
 .confirm{max-width:520px;margin:40px auto}.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.actions{white-space:nowrap}`
 
 // Dùng bất thường (docs/catoro-ke-hoach-desktop-gd5.md 3.7, lớp L6): chỉ hiển thị cho bên mình xem, không tự khoá.

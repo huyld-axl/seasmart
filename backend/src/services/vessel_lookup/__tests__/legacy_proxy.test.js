@@ -51,3 +51,15 @@ describe('legacy_proxy.fetchByImo', () => {
     await expect(make(async () => ({ status: 200, ok: true, json: async () => { throw new Error('bad') } })).fetchByImo('9747613')).rejects.toMatchObject({ statusCode: 502 })
   })
 })
+
+describe('legacy_proxy: khoá và địa chỉ còn dấu nháy từ tệp env', () => {
+  it('khoá bọc nháy kép, nháy đơn hay có khoảng trắng / \\r vẫn giải mã đúng', async () => {
+    for (const encKey of [`"${KEY}"`, `'${KEY}'`, ` ${KEY}\r`, `"${KEY}"\r`]) {
+      let url
+      const proxy = createLegacyProxy({ baseUrl: '"http://x/"', encKey, fetchImpl: async (u) => { url = u; return { status: 200, ok: true, json: async () => ({ e: encrypt({ data: { name: 'A' } }) }) } } })
+      expect(await proxy.fetchByImo('9219331')).toEqual({ found: true, raw: { name: 'A' } })
+      expect(url).toBe('http://x/api/vessel/9219331')
+    }
+  })
+})
+

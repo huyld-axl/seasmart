@@ -5,6 +5,8 @@ const path = require('path')
 
 // Máy dev: đọc cloud/.env (không commit). Máy chủ thật đặt biến môi trường / secret của Docker, không cần tệp này.
 require('dotenv').config({ path: path.join(__dirname, '../.env'), quiet: true })
+// Trên server (Docker) giá trị có thể còn dấu nháy / khoảng trắng quanh: gỡ trước khi đọc (src/env.js).
+require('./env').normalizeEnv()
 
 const DATA = path.join(__dirname, '../.data')
 const devSecret = () => {

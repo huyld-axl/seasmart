@@ -17,8 +17,17 @@ function decryptPayload(base64, encKey) {
   }
 }
 
-function createLegacyProxy({ baseUrl, encKey, timeoutMs = 15000, fetchImpl = fetch }) {
-  const root = String(baseUrl || '').replace(/\/$/, '')
+// Giá trị lấy từ tệp env có thể còn dấu nháy / khoảng trắng quanh (Docker compose đọc env_file raw giữ nguyên):
+// khoá bị bọc nháy làm giải mã sai, nên gỡ ở đây cho cả backend lẫn máy chủ dịch vụ.
+function cleanEnvValue(raw) {
+  const value = String(raw || '').trim()
+  const quoted = value.length >= 2 && (value[0] === '"' || value[0] === '\'') && value.at(-1) === value[0]
+  return quoted ? value.slice(1, -1) : value
+}
+
+function createLegacyProxy({ baseUrl, encKey: rawKey, timeoutMs = 15000, fetchImpl = fetch }) {
+  const root = cleanEnvValue(baseUrl).replace(/\/$/, '')
+  const encKey = cleanEnvValue(rawKey)
   return {
     name: 'legacy_proxy',
     // Trả { found: true, raw } hoặc { found: false }. Lỗi mạng, lỗi nguồn, giải mã sai: ném { statusCode: 502, message }.
@@ -47,4 +56,4 @@ function createLegacyProxy({ baseUrl, encKey, timeoutMs = 15000, fetchImpl = fet
   }
 }
 
-module.exports = { createLegacyProxy, decryptPayload }
+module.exports = { createLegacyProxy, decryptPayload, cleanEnvValue }

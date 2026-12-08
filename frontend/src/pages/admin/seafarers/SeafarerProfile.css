@@ -101,6 +101,8 @@
 .crew-certs__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-height: 32px; }
 .crew-certs__title { margin: 0; padding-left: 13px; color: var(--foreground); font-size: 15px; font-weight: 600; line-height: 32px; }
 .crew-certs__scan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 16px; }
+.crew-certs__back { width: 100%; padding: 16px; }
+.crew-certs__back .ds-drop__title { display: block; }
 .crew-certs__alerts { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
 .crew-certs__renew { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
 .crew-certs__newtype { display: flex; gap: 8px; padding: 8px; border-top: 1px solid var(--border); }

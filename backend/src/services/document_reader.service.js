@@ -10,12 +10,14 @@ const READING_TASKS = {
   seaman_book_duty: { task: 'book_duty', tier: 'strong', version: 'book_duty-2' },
   certificate: { task: 'certificate', tier: 'strong', version: 'certificate-3' },
 }
-const DEFAULT_TASK = { task: 'read', tier: 'small', version: 'read-1' }
+const DEFAULT_TASK = { task: 'read', tier: 'small', version: 'read-2' }
 
 const TYPE_NOTES = {
   national_id: [
-    'Ảnh là căn cước công dân hoặc CCCD gắn chip của Việt Nam, có thể là mặt trước, mặt sau hoặc cả hai.',
+    'Ảnh là căn cước công dân, CCCD gắn chip hoặc thẻ căn cước (mẫu từ 7/2024) của Việt Nam, có thể là mặt trước, mặt sau hoặc cả hai.',
+    'Ảnh có thể ghép hai mặt của CÙNG một thẻ: mặt trước ở trên, mặt sau ở dưới. Đọc cả hai mặt và gộp thành MỘT bộ ô.',
     'Ô "Số" là dãy 12 chữ số: chép chính xác từng ký tự. Quê quán và nơi thường trú chép đầy đủ như trên thẻ. Nơi cấp, ngày cấp thường ở mặt sau hoặc dòng "Ngày, tháng, năm cấp".',
+    'Thẻ căn cước mẫu mới ghi "Nơi cư trú" ở mặt sau: đọc vào ô nơi thường trú. Mẫu này không có quê quán: "Nơi đăng ký khai sinh" không phải quê quán, để quê quán UNKNOWN.',
     'Ô không có trên mặt thẻ đang xem thì UNKNOWN.',
   ],
   diploma: [

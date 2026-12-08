@@ -26,6 +26,7 @@ import { SCAN_BUTTONS, SOURCE_NAMES, matchCountry, mergeScans, sectionSummaries,
 import './seafarers/SeafarerForm.css'
 import useToast from '../../components/ds/useToast'
 import { IDENTITY } from './seafarers/scanToDoc'
+import CccdScanDialog from './seafarers/CccdScanDialog'
 import useEditConflict from '../../hooks/useEditConflict'
 import { keyHeader, newRequestKey } from '../../lib/idempotency'
 import { PicSelect } from '../../components/common/PersonInCharge'
@@ -215,7 +216,7 @@ function DateField(props) {
   )
 }
 
-const ScanContext = createContext({ busy: null, done: null, run: () => {}, summaries: [], clear: () => {} })
+const ScanContext = createContext({ busy: null, done: null, run: () => {}, askCccd: () => {}, summaries: [], clear: () => {} })
 
 function Section({ index, section, stats, children }) {
   const scan = useContext(ScanContext)
@@ -239,6 +240,7 @@ function Section({ index, section, stats, children }) {
                 disabled={Boolean(scan.busy)}
                 doneText={scan.done?.id === `${section.key}:${kind}` ? scan.done.text : undefined}
                 onPick={(files) => scan.run(kind, files, `${section.key}:${kind}`)}
+                onClick={kind === 'cccd' ? () => scan.askCccd(`${section.key}:${kind}`) : undefined}
               />
             ))}
           </div>
@@ -442,8 +444,10 @@ function SeafarerForm({ id, seafarer, contacts, countries }) {
       setScanBusy(null)
     }
   }
+  // Quét CCCD: hộp chọn lần lượt mặt trước, mặt sau; cccdFor là id nút đã mở hộp.
+  const [cccdFor, setCccdFor] = useState(null)
   const scanContext = useMemo(
-    () => ({ busy: scanBusy, done: scanDone, run: runScan, summaries, clear: () => setMarks({}) }),
+    () => ({ busy: scanBusy, done: scanDone, run: runScan, askCccd: setCccdFor, summaries, clear: () => setMarks({}) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [scanBusy, scanDone, summaries, marks, countries]
   )
@@ -621,6 +625,15 @@ function SeafarerForm({ id, seafarer, contacts, countries }) {
     <ChangedContext.Provider value={changedSet}>
      <AiMarksContext.Provider value={marks}>
      <ScanContext.Provider value={scanContext}>
+      <CccdScanDialog
+        open={Boolean(cccdFor)}
+        onCancel={() => setCccdFor(null)}
+        onDone={(file) => {
+          const id = cccdFor
+          setCccdFor(null)
+          runScan('cccd', [file], id)
+        }}
+      />
       <div className="sf-head">
         <div>
           <FormCrumb

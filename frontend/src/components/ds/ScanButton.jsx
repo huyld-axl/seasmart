@@ -33,7 +33,8 @@ function ScanIcon() {
 // Nút chọn tệp để AI đọc và điền form (components/scan-button.md).
 // variant "auto": nút chính duy nhất của màn, nhận nhiều tệp, AI tự nhận loại. variant "scan": nút nhỏ cho đúng một loại giấy.
 // loading: đang đọc, nút khoá. doneText: có chữ thì hiện chip xanh thay nút (màn tự tắt sau vài giây).
-export default function ScanButton({ label, variant = 'scan', loading = false, disabled = false, doneText, onPick, accept = '.pdf,.jpg,.jpeg,.png' }) {
+// onClick: màn tự mở hộp chọn riêng (ví dụ CCCD chọn lần lượt hai mặt) thay cho hộp chọn tệp.
+export default function ScanButton({ label, variant = 'scan', loading = false, disabled = false, doneText, onPick, onClick, accept = '.pdf,.jpg,.jpeg,.png' }) {
   const input = useRef(null)
   const auto = variant === 'auto'
   if (doneText) {
@@ -66,7 +67,7 @@ export default function ScanButton({ label, variant = 'scan', loading = false, d
         className={auto ? 'ds-scan ds-scan--auto' : 'ds-scan'}
         icon={loading ? <LoadingOutlined spin /> : auto ? <AutofillIcon size={20} /> : <ScanIcon />}
         disabled={disabled || loading}
-        onClick={() => input.current?.click()}
+        onClick={() => (onClick ? onClick() : input.current?.click())}
       >
         {loading ? 'Đang đọc…' : label}
       </Button>

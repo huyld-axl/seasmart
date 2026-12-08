@@ -3,7 +3,7 @@
 // Khởi động: màn chờ → Postgres → migration → Fastify → giao diện; hỏng bước nào thì hiện màn lỗi có mã (GĐ1 mục 3.2).
 const path = require('path')
 const fs = require('fs')
-const { app, BrowserWindow, Menu, protocol, net, shell, dialog } = require('electron')
+const { app, BrowserWindow, Menu, protocol, net, shell, dialog, Notification } = require('electron')
 const { pathToFileURL } = require('url')
 const { productEnv } = require('./env')
 const { defaultFilesDir, legacyFilesDirToPin } = require('./files-dir')
@@ -14,6 +14,7 @@ const { cloudPublicKey } = require('./browser-login')
 const { runUpdate, mirrorInstallers, serveInstaller, updateFromMain, install, cleanupMacUpdate, PLATFORM, setChannelSource } = require('./updater')
 const updateGuard = require('./update-guard')
 const { createBackup, restoreBackup, readManifest } = require('./backup')
+const { createUserBackup } = require('./user-backup')
 const { rotatingLog, captureConsole } = require('./logs')
 const { attachmentDir, cleanAttachmentDir, saveAttachments } = require('./mail')
 const pdfPrinter = require('./pdf-printer')
@@ -212,6 +213,7 @@ async function rollbackUpdate(error) {
 const beforeInstall = (update) => updateGuard.prepare({
   update,
   stopBackend: async () => {
+    await userBackup?.whenIdle()
     lan?.server?.close()
     if (backend) {
       backend.child.kill()
@@ -322,6 +324,7 @@ async function startup() {
   session.init(() => backend.url)
   watchSession()
   if (fs.existsSync(path.join(userData, 'machine-key.bin'))) startLan()
+  startUserBackup(env)
   try {
     cleanAttachmentDir()
   } catch (error) {
@@ -331,6 +334,60 @@ async function startup() {
   // Kiểm bản mới lúc mở app và mỗi 6 giờ, im lặng nếu không có hoặc lỗi mạng.
   runUpdate(mainWindow, { quiet: true, beforeInstall })
   setInterval(() => runUpdate(mainWindow, { quiet: true, beforeInstall }), 6 * 3600 * 1000)
+}
+
+// Sao lưu do văn phòng tự đặt (user-backup.js): chỉ máy chính, chỉ Quản trị viên đổi nơi lưu / bấm sao lưu.
+let userBackup = null
+function startUserBackup(env) {
+  userBackup = createUserBackup({
+    stateFile: path.join(app.getPath('userData'), 'backup.json'),
+    dataDir: app.getPath('userData'),
+    snapshot: (outFile) => {
+      if (!database) throw new Error('Dữ liệu đang tạm dừng (đang cập nhật hoặc đóng app). Thử lại sau.')
+      return createBackup({ dbEnv: database.env, uploadDir: env.UPLOAD_DIR, filesDir: filesDir(), appVersion: app.getVersion(), outFile })
+    },
+    notify: (title, body) => {
+      if (Notification.isSupported()) new Notification({ title, body }).show()
+    },
+  })
+  userBackup.startScheduler(() => Boolean(database && backend))
+}
+
+// Người đang đăng nhập là Quản trị viên (có quyền chỉ Quản trị viên mới có) — hỏi backend, không tin giao diện.
+async function requireAdmin() {
+  const res = await apiGet('/api/v1/auth/me')
+  const data = res.ok ? await res.json().catch(() => ({})) : {}
+  if (!data.user?.permissions?.includes('role.manage')) throw new Error('Chỉ Quản trị viên được đổi cài đặt sao lưu')
+}
+
+const backupHooks = {
+  backupStatus: async () => {
+    if (staffMode || !userBackup) return null
+    const canManage = await requireAdmin().then(() => true, () => false)
+    return { ...userBackup.status(), canManage }
+  },
+  backupChooseDir: async () => {
+    if (staffMode || !userBackup) throw new Error('Chỉ sao lưu được trên máy chính')
+    await requireAdmin()
+    const r = await dialog.showOpenDialog(mainWindow, { title: 'Chọn nơi sao lưu (USB, ổ cứng rời, Google Drive…)', properties: ['openDirectory', 'createDirectory'] })
+    if (r.canceled || !r.filePaths[0]) return userBackup.status()
+    return userBackup.configure({ dir: r.filePaths[0] })
+  },
+  backupConfigure: async (opts) => {
+    if (staffMode || !userBackup) throw new Error('Chỉ sao lưu được trên máy chính')
+    await requireAdmin()
+    return userBackup.configure(opts)
+  },
+  backupRun: async () => {
+    if (staffMode || !userBackup) throw new Error('Chỉ sao lưu được trên máy chính')
+    await requireAdmin()
+    return userBackup.run('manual')
+  },
+  backupOpenDir: () => {
+    const s = userBackup?.status()
+    if (!s?.reachable) throw new Error('Không thấy nơi sao lưu')
+    return shell.openPath(fs.existsSync(s.folder) ? s.folder : s.dir)
+  },
 }
 
 // Thư mục hồ sơ dễ đọc trên máy chính: đặt trong Cài đặt (sau này), mặc định Tài liệu/Catoro - Hồ sơ.
@@ -547,6 +604,7 @@ async function main() {
     uninstallInfo,
     uninstall: uninstallApp,
     exportFolder: (opts) => readableView.exportFolder(apiGet, mainWindow, opts, (done, total) => mainWindow?.webContents.send('catoro:export-progress', { done, total })),
+    ...backupHooks,
   })
   mainWindow = createWindow()
   try {

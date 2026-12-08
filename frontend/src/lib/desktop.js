@@ -47,6 +47,12 @@ export const desktop = {
   openFolder: (seafarerId) => bridge().openFolder(seafarerId),
   exportFolder: (opts) => bridge().exportFolder(opts),
   onExportProgress: (fn) => bridge().onExportProgress(fn),
+  // Sao lưu do văn phòng tự đặt (desktop/src/user-backup.js): chỉ máy chính.
+  backupStatus: () => bridge().backupStatus(),
+  backupChooseDir: () => bridge().backupChooseDir(),
+  backupConfigure: (opts) => bridge().backupConfigure(opts),
+  backupRun: () => bridge().backupRun(),
+  backupOpenDir: () => bridge().backupOpenDir(),
 }
 
 // Lỗi từ app (ipcRenderer.invoke) kèm tiền tố kỹ thuật; bỏ đi cho người dùng đọc.

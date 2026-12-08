@@ -1,5 +1,6 @@
-// Bản chụp dữ liệu của máy chính (docs/catoro-ke-hoach-desktop-gd4.md 3.3). Không mã hoá (Q14), không có nút / lịch cho
-// người dùng (Q15): chỉ dùng trước khi cập nhật có đổi dữ liệu và cho hỗ trợ Catoro chuyển máy (--backup / --restore).
+// Bản chụp dữ liệu của máy chính (docs/catoro-ke-hoach-desktop-gd4.md 3.3). Không mã hoá (Q14). Dùng trước khi cập nhật có
+// đổi dữ liệu, cho hỗ trợ Catoro chuyển máy (--backup / --restore), và cho sao lưu văn phòng tự đặt (user-backup.js; từ
+// 2026-12-08 bỏ quyết định Q15 "không có sao lưu cho người dùng").
 // Tệp .zip thường (zip64, ghi theo luồng):
 //   manifest.json   văn phòng, bản app, lúc chụp, danh sách tệp + sha256
 //   db.json         mọi bảng, đọc trong một ảnh nhất quán (REPEATABLE READ)

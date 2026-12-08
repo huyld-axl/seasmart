@@ -19,7 +19,11 @@ Usage: ./deploy.sh [--deploy|--build-only|--postgres-only|--import-mysql|--statu
 Defaults: frontend :8080, backend 127.0.0.1:3000, PostgreSQL 127.0.0.1:5433.
 Overrides: WEB_PORT, WEB_BIND, BACKEND_PORT, POSTGRES_PORT, FORMS_HOST_DIR,
            CORS_ORIGINS, FRONTEND_API_URL, BUILD_NETWORK, MYSQL_SOURCE_CONTAINER,
-           DEPLOY_WAIT_TIMEOUT (default 180 seconds).
+           DEPLOY_WAIT_TIMEOUT (default 180 seconds),
+           DEPLOY_PRUNE (default 1; 0 = keep old images and build cache),
+           BUILD_CACHE_KEEP_HOURS (default 72).
+After a successful --deploy/--build-only, old untagged images and build cache
+older than BUILD_CACHE_KEEP_HOURS are removed. Volumes (database, uploads) are never touched.
 The backend uses PostgreSQL. Existing MySQL data is preserved separately.
 HELP
 }
@@ -119,6 +123,19 @@ build_images() {
   fi
 }
 
+# Mỗi lần build, ảnh seasmart-*:local mới lấy tên, ảnh cũ thành <none> (dangling) và build cache
+# (lớp npm ci, vite build…) cứ dồn thêm: không dọn thì ổ đầy sau vài chục lần deploy.
+# Chỉ xoá ảnh không tên và cache cũ; không đụng volume (database, tệp tải lên) hay ảnh đang dùng.
+prune_docker() {
+  [[ "${DEPLOY_PRUNE:-1}" == 0 ]] && return 0
+  local keep_hours="${BUILD_CACHE_KEEP_HOURS:-72}"
+  [[ "$keep_hours" =~ ^[0-9]+$ ]] || keep_hours=72
+  echo "Pruning dangling images and build cache older than ${keep_hours}h (volumes are kept)."
+  docker image prune -f >/dev/null || echo 'docker image prune failed; continuing.' >&2
+  docker builder prune -f --filter "until=${keep_hours}h" >/dev/null || echo 'docker builder prune failed; continuing.' >&2
+  df -h / | tail -1
+}
+
 case "$action" in
   --status) "${compose[@]}" ps ;;
   --stop) "${compose[@]}" stop ;;
@@ -126,7 +143,7 @@ case "$action" in
     "${compose[@]}" up -d --wait --wait-timeout "$wait_timeout" postgres
     "${compose[@]}" ps postgres
     ;;
-  --build-only) build_images ;;
+  --build-only) build_images; prune_docker ;;
   --import-mysql)
     command -v node >/dev/null || { echo 'Host Node and backend dependencies are required for --import-mysql.' >&2; exit 1; }
     "${compose[@]}" up -d --wait --wait-timeout "$wait_timeout" postgres
@@ -142,5 +159,6 @@ case "$action" in
     "${compose[@]}" up -d --wait --wait-timeout "$wait_timeout" postgres backend "${cloud_services[@]}" frontend
     "${compose[@]}" ps
     printf 'Frontend: http://localhost:%s\n' "${WEB_PORT:-8080}"
+    prune_docker
     ;;
 esac

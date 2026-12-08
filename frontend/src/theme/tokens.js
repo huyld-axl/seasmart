@@ -75,8 +75,8 @@ export const HARBOR_COLORS = {
   foreground: '#14284b', // navy đậm của trang giới thiệu
   muted: '#4b5e78', // 6,4:1 trên trắng
 
-  border: '#d3dce7', // đậm hơn bản gốc một bậc: nền trang xanh nhạt làm vạch mảnh dễ chìm
-  borderStrong: '#b6c3d2',
+  border: '#c3cfdc', // đậm hơn bản gốc một bậc: nền trang xanh nhạt làm vạch mảnh dễ chìm
+  borderStrong: '#a3b3c5',
 
   secondary: '#e4ecf4', // mục đang chọn, nút phụ: xanh xám nhạt (cam để dành cho nút chính và sidebar)
   secondaryHover: '#d8e3ee',

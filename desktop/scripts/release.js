@@ -128,7 +128,9 @@ function upload(dir, channel) {
   if (!target) return console.log(`Chưa đặt CATORO_RELEASE_TARGET: bản phát nằm ở ${dir}, chưa đẩy lên server.`)
   const dest = `${target.replace(/\/+$/, '')}/${channel === 'beta' ? 'beta/' : ''}`
   // Bộ cài trước, latest.json + releases.json sau cùng: app / trang tải không bao giờ thấy tệp trỏ bộ cài chưa lên xong.
-  execFileSync('rsync', ['-av', '--exclude', 'latest.json', '--exclude', 'releases.json', `${dir}/`, dest], { stdio: 'inherit' })
+  // --delete-after: bộ cài đã bị prune ở máy phát hành thì xoá cả trên server (trước đây server giữ mọi bản, đầy ổ).
+  // Chỉ xoá .deb/.exe/.dmg (R = được xoá); mọi thứ khác (thư mục beta/, tệp lạ) được bảo vệ (P).
+  execFileSync('rsync', ['-av', '--delete-after', '--filter', 'R *.deb', '--filter', 'R *.exe', '--filter', 'R *.dmg', '--filter', 'P *', '--exclude', 'latest.json', '--exclude', 'releases.json', `${dir}/`, dest], { stdio: 'inherit' })
   execFileSync('rsync', ['-av', path.join(dir, 'releases.json'), path.join(dir, 'latest.json'), dest], { stdio: 'inherit' })
   console.log(`Đã đẩy lên ${dest}`)
 }

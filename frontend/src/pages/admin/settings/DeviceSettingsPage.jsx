@@ -184,7 +184,7 @@ export default function DeviceSettingsPage() {
             <Button type="primary" onClick={() => desktop.checkUpdate()}>Kiểm bản mới</Button>
           </div>
           <div style={{ textAlign: 'right', marginTop: 8 }}>
-            <Link to="/device-settings/app-info" className="muted" style={{ fontSize: 12 }}>Thông tin app</Link>
+            <Link to="/device-settings/app-info" style={{ fontSize: 12, color: 'inherit', opacity: 0.55 }}>Thông tin app</Link>
           </div>
           <Modal open={notesOpen} title={`Có gì mới trong Catoro ${release.data.version}`} onCancel={() => setNotesOpen(false)} footer={null}>
             <NotesList notes={release.data.notes} />

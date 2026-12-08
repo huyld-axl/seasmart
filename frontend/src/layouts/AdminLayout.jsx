@@ -49,7 +49,7 @@ const GUIDE_PATHS = [
   ['/admin/devices', guideUrl('nhieu-may')], ['/admin/may-trong-van-phong', guideUrl('nhieu-may')],
   ['/device-settings', guideUrl('cai-dat-cap-nhat')], ['/cai-dat-may', guideUrl('cai-dat-cap-nhat')],
   ['/fleet/vessels', guideUrl('tau')], ['/fleet/ship-owners', guideUrl('doi-tac')],
-  ['/admin/users', guideUrl('tai-khoan')], ['/admin/roles', guideUrl('vai-tro')],
+  ['/admin/users', guideUrl('tai-khoan')], ['/admin/roles', guideUrl('vai-tro')], ['/settings', guideUrl('giao-dien')],
 ]
 
 const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }

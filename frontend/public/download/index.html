@@ -5,38 +5,38 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tải Catoro</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/fonts/harbor/harbor.css">
 <style>
   /* Trang Tải về (M3, docs/catoro-ke-hoach-ung-dung-may-tinh.md 4.2): https://mcah.axalize.vn/download.
      Đọc files/latest.json (bản phát hành đã ký) và files/releases.json (các bản còn giữ, script phát hành ghi).
      Bố cục: đầu trang → một nút tải đúng máy → "Tất cả bộ cài" hai cột → bảng "Bản cũ hơn" → chân trang.
-     Token chép từ frontend/src/theme/tokens.js. */
+     Token chép từ theme Cảng biển ở frontend/src/theme/tokens.js (HARBOR_COLORS). */
   :root {
     color-scheme: light;
-    --primary: #003366; --primary-hover: #1a4775; --primary-fg: #fff; --primary-light: rgba(0, 51, 102, 0.06);
-    --background: #f4f4f6; --surface: #fff; --foreground: #2c2c2c; --muted: #707070;
-    --border: #e5e6ea; --border-strong: #d3d5db; --secondary: #e7e8ec; --button-hover: #f1f1f3; --item-hover: #f4f4f6;
-    --table-header: #e9eef5; --border-focus: #003366; --skeleton: #e7e8ec;
+    --primary: #c4580a; --primary-hover: #a94b08; --primary-fg: #fff; --primary-light: rgba(217, 100, 11, 0.08); --brand-orange: #d9640b;
+    --background: #f3f6f9; --surface: #fff; --foreground: #14284b; --muted: #4b5e78;
+    --border: #c3cfdc; --border-strong: #a3b3c5; --secondary: #e4ecf4; --button-hover: #eef3f8; --item-hover: #eef3f8;
+    --table-header: #eaf0f5; --border-focus: #d9640b; --skeleton: #e4ecf4; --navy: #0a2547;
+    --card-shadow: 0 14px 36px -8px rgb(20 41 74 / 0.08);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--background); color: var(--foreground); font: 16px/1.6 Inter, ui-sans-serif, system-ui, 'Segoe UI', sans-serif; }
+  body { margin: 0; background: var(--background); color: var(--foreground); font: 16px/1.6 'Be Vietnam Pro', ui-sans-serif, system-ui, 'Segoe UI', sans-serif; }
   [hidden] { display: none !important; }
   p { text-wrap: pretty; }
   a { color: var(--primary); text-underline-offset: 3px; }
   a:focus-visible, button:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
-  .serif { font-family: 'Source Serif 4', Georgia, serif; font-weight: 500; letter-spacing: -0.01em; }
+  .serif { font-family: 'Lexend', 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif; font-weight: 600; letter-spacing: -0.02em; }
+  .serif em { font-style: normal; color: var(--brand-orange); }
   .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
   @media (max-width: 639px) { .wrap { padding: 0 16px; } }
   svg.icon { width: 18px; height: 18px; flex: none; }
 
   /* Nút: một nút đặc duy nhất (tải đúng máy), còn lại viền */
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 16px; border-radius: 12px;
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 18px; border-radius: 999px;
     border: 1px solid var(--border-strong); background: var(--surface); color: var(--foreground); font: 500 15px/1.2 inherit; font-family: inherit;
     text-decoration: none; white-space: nowrap; cursor: pointer; }
   .btn:hover { background: var(--button-hover); }
-  .btn.main { min-height: 52px; padding: 12px 24px; border-color: var(--primary); background: var(--primary); color: var(--primary-fg); font-size: 17px; font-weight: 600; }
+  .btn.main { min-height: 52px; padding: 12px 28px; border-color: var(--primary); background: var(--primary); color: var(--primary-fg); font-size: 17px; font-weight: 600; box-shadow: 0 6px 14px -4px rgb(217 100 11 / 0.45); }
   .btn.main:hover { background: var(--primary-hover); }
   .btn[aria-disabled="true"] { pointer-events: none; background: var(--secondary); border-color: var(--secondary); color: var(--muted); }
   .link { color: var(--foreground); text-decoration: none; font-size: 15px; font-weight: 500; padding: 8px 4px; }
@@ -45,15 +45,16 @@
   .sk { display: inline-block; border-radius: 8px; background: var(--skeleton); }
 
   /* Đầu trang */
-  .top { background: var(--surface); border-bottom: 1px solid var(--border); }
+  .top { background: rgb(255 255 255 / .85); backdrop-filter: blur(10px); border-bottom: 1px solid var(--secondary); position: sticky; top: 0; z-index: 5; }
   .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 64px; }
-  .brand { display: flex; align-items: center; gap: 10px; color: var(--foreground); font-weight: 600; font-size: 19px; text-decoration: none; }
-  .brand img { width: 32px; height: 32px; border-radius: 8px; display: block; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--foreground); font: 700 20px/1 'Lexend', 'Be Vietnam Pro', sans-serif; letter-spacing: -0.01em; text-decoration: none; }
+  .brand img { width: 32px; height: 32px; display: block; }
+  .brand em { font-style: normal; color: var(--brand-orange); }
   .top nav { display: flex; align-items: center; gap: 12px; }
   @media (max-width: 639px) { .top .link { display: none; } }
 
   /* Mở đầu: một nút tải đúng máy người xem */
-  .hero { background: var(--surface); border-bottom: 1px solid var(--border); text-align: center; padding: 88px 0 80px; }
+  .hero { background: radial-gradient(ellipse at top, #fdeee2, transparent 60%), linear-gradient(to bottom, #ffffff, #f3f6f9); border-bottom: 1px solid var(--secondary); text-align: center; padding: 88px 0 80px; }
   .hero h1 { font-size: clamp(44px, 7vw, 68px); line-height: 1.05; margin: 0 0 16px; }
   .hero .lead { color: var(--muted); font-size: clamp(17px, 2.2vw, 20px); max-width: 600px; margin: 0 auto 28px; }
   .ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
@@ -67,7 +68,7 @@
   .band h2, .stack h2 { font-size: clamp(30px, 4vw, 38px); line-height: 1.15; margin: 0 0 8px; }
   .band .side p { margin: 0; color: var(--muted); }
   @media (max-width: 1023px) { .band { padding: 48px 0; } .band > .wrap { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 8px 24px; min-width: 0; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 8px 24px; min-width: 0; box-shadow: var(--card-shadow); }
   @media (max-width: 639px) { .card { padding: 4px 16px; } }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; }
   .row + .row { border-top: 1px solid var(--border); }
@@ -85,10 +86,10 @@
   .stack .older-head { margin-bottom: 24px; }
   .stack .older-head p { margin: 0; color: var(--muted); }
   @media (max-width: 639px) { .stack { padding: 48px 0; } }
-  .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow-x: auto; min-width: 0; }
+  .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; overflow-x: auto; min-width: 0; box-shadow: var(--card-shadow); }
   table { width: 100%; border-collapse: collapse; font-size: 15px; }
-  th { background: var(--table-header); color: var(--primary); font-weight: 600; font-size: 13px; text-align: left; padding: 10px 16px;
-    border-bottom: 1px solid var(--primary); white-space: nowrap; }
+  th { background: var(--table-header); color: var(--foreground); font-weight: 600; font-size: 13px; text-align: left; padding: 10px 16px;
+    border-bottom: 1px solid var(--border); white-space: nowrap; }
   td { padding: 14px 16px; border-top: 1px solid var(--border); white-space: nowrap; vertical-align: middle; }
   tbody tr:first-child td { border-top: 0; }
   tbody tr:hover td { background: var(--item-hover); }
@@ -119,13 +120,13 @@
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="brand" href="/download/"><img src="/favicon.svg" alt="">Catoro</a>
+  <a class="brand" href="/download/"><img src="/favicon.svg" alt=""><span>Cat<em>oro</em></span></a>
   <nav><a class="link" href="/release-notes/index.html">Ghi chú phát hành</a><a class="btn" href="/guide/">Hướng dẫn sử dụng</a></nav>
 </div></header>
 
 <main>
   <section class="hero"><div class="wrap">
-    <h1 class="serif">Tải Catoro</h1>
+    <h1 class="serif">Tải Cat<em>oro</em></h1>
     <p class="lead">Quản lý thuyền viên, tàu, hợp đồng trên máy tính của văn phòng. Một máy chính giữ dữ liệu, các máy khác nối vào.</p>
     <div id="hero"><div class="ctas"><span class="sk" style="width:220px;height:52px;border-radius:12px"></span></div><p class="meta"><span class="sk" style="width:200px;height:14px"></span></p></div>
   </div></section>

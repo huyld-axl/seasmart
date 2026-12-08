@@ -4,47 +4,58 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Catoro - Ghi chú phát hành</title>
+<link rel="stylesheet" href="/fonts/harbor/harbor.css">
 <style>
   /* Trang ghi chú phát hành tĩnh, cùng kiểu trang hướng dẫn (guide/index.html). Một trang cho cả web và app máy tính:
      app mở bản trên web. Phần danh sách bản do desktop/scripts/notes-page.js sinh từ desktop/release-notes/*.md. */
   :root {
     color-scheme: light;
-    --primary: #003366;
-    --primary-light: rgba(0, 51, 102, 0.06);
-    --primary-mid: rgba(0, 51, 102, 0.16);
-    --bg: #f4f4f6;
+    /* Theme Cảng biển, như guide/assets/guide.css */
+    --primary: #c4580a;
+    --brand-orange: #d9640b;
+    --primary-light: rgba(217, 100, 11, 0.08);
+    --primary-mid: rgba(217, 100, 11, 0.18);
+    --bg: #f3f6f9;
     --surface: #ffffff;
-    --fg: #2c2c2c;
-    --muted: #707070;
-    --neutral: #52525c;
-    --border: #e5e6ea;
-    --border-strong: #d3d5db;
+    --fg: #14284b;
+    --muted: #4b5e78;
+    --neutral: #3d4f68;
+    --border: #c3cfdc;
+    --border-soft: #e4ecf4;
+    --border-strong: #a3b3c5;
+    --side-bg: #0a2547;
+    --side-fg: #d3e0f2;
+    --side-muted: #9ab1d0;
+    --card-shadow: 0 14px 36px -8px rgb(20 41 74 / 0.08);
     --side: 272px;
-    --font: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font: 'Be Vietnam Pro', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --heading-font: 'Lexend', 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; scroll-padding-top: 24px; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.65 var(--font); -webkit-font-smoothing: antialiased; }
+  body { margin: 0; background: linear-gradient(to bottom, #f3f6f9, #e9f0f6 60%, #f3f6f9) fixed; color: var(--fg); font: 15px/1.65 var(--font); -webkit-font-smoothing: antialiased; }
   a { color: var(--primary); }
   :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   button { font: inherit; color: inherit; }
 
-  .side { position: fixed; inset: 0 auto 0 0; width: var(--side); display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--border); z-index: 20; }
-  .brand { display: flex; align-items: center; gap: 12px; padding: 18px 20px 14px; text-decoration: none; color: var(--fg); }
-  .brand i { width: 36px; height: 36px; border-radius: 9px; background: var(--primary); color: #fff; display: grid; place-items: center; font: 700 14px/1 var(--font); font-style: normal; letter-spacing: .02em; }
-  .brand i img { width: 100%; height: 100%; display: block; }
-  .brand b { display: block; font-size: 15px; }
-  .brand small { display: block; font-size: 12.5px; color: var(--muted); }
+  h1, h2 { font-family: var(--heading-font); letter-spacing: -.01em; }
+  .side { position: fixed; inset: 0 auto 0 0; width: var(--side); display: flex; flex-direction: column; background: var(--side-bg); color: var(--side-fg); z-index: 20; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 18px 20px 14px; text-decoration: none; color: #fff; }
+  .brand i { width: 34px; height: 34px; flex-shrink: 0; display: grid; place-items: center; }
+  .brand i img { width: 32px; height: 32px; display: block; }
+  .brand b { display: block; font: 700 19px/1.2 var(--heading-font); letter-spacing: -.01em; color: #fff; }
+  .brand b em { font-style: normal; color: var(--brand-orange); }
+  .brand small { display: block; font-size: 12.5px; color: var(--side-muted); }
   .toc { flex: 1; overflow-y: auto; padding: 4px 12px 24px; }
-  .toc p { margin: 18px 10px 6px; font-size: 11.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
-  .toc a { display: block; padding: 6px 10px; border-radius: 8px; color: var(--fg); text-decoration: none; font-size: 14px; }
-  .toc a:hover { background: var(--bg); }
+  .toc p { margin: 18px 10px 6px; font-size: 11.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--side-muted); }
+  .toc a { display: block; padding: 7px 12px; border-radius: 12px; color: var(--side-fg); text-decoration: none; font-size: 14px; }
+  .toc a:hover { background: rgb(255 255 255 / .08); color: #fff; }
 
   .page { margin-left: var(--side); min-width: 0; }
-  .bar { display: none; position: sticky; top: 0; z-index: 10; align-items: center; gap: 10px; min-height: 60px; padding: 10px 24px; background: rgba(244, 244, 246, .92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+  .bar { display: none; position: sticky; top: 0; z-index: 10; align-items: center; gap: 10px; min-height: 60px; padding: 10px 24px; background: rgb(255 255 255 / .85); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border-soft); }
   .bar b { font-size: 15px; }
-  .menu-btn { flex-shrink: 0; width: 40px; height: 40px; border: 1px solid var(--border-strong); border-radius: 9px; background: var(--surface); cursor: pointer; display: grid; place-items: center; }
+  .menu-btn { flex-shrink: 0; width: 40px; height: 40px; border: 1px solid var(--border-strong); border-radius: 99px; background: var(--surface); cursor: pointer; display: grid; place-items: center; }
   .menu-btn svg { width: 18px; height: 18px; }
 
   main { max-width: 880px; padding: 40px 40px 96px; display: grid; gap: 40px; }
@@ -52,7 +63,7 @@
   header h1 { margin: 14px 0 12px; font-size: 36px; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
   header > p { margin: 0; max-width: 68ch; color: var(--neutral); font-size: 16px; }
 
-  section { display: grid; gap: 12px; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px 24px; }
+  section { display: grid; gap: 12px; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 20px 24px; box-shadow: var(--card-shadow); }
   h2 { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 22px; line-height: 1.25; }
   .ver { padding: 1px 8px; border-radius: 6px; background: var(--primary-mid); color: var(--primary); font-size: 12px; font-weight: 600; }
   ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 72ch; }
@@ -78,7 +89,7 @@
 </head>
 <body>
 <aside class="side" id="side" aria-label="Các phiên bản">
-  <a class="brand" href="#"><i><img src="/favicon.svg" alt=""></i><span><b>Catoro</b><small>Ghi chú phát hành</small></span></a>
+  <a class="brand" href="#"><i><img src="/favicon.svg" alt=""></i><span><b>Cat<em>oro</em></b><small>Ghi chú phát hành</small></span></a>
   <nav class="toc" id="toc">
     <p>Phiên bản</p>
     <!-- MỤC LỤC: tự sinh -->

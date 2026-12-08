@@ -712,9 +712,9 @@
 .ds-ct__bar--onboard { background: color-mix(in srgb, var(--primary) 82%, white); color: var(--primary-foreground); }
 .ds-ct__bar--left { background: var(--neutral); color: var(--primary-foreground); opacity: .7; }
 /* Phần dự kiến là đoạn nối dài của thanh chuyến: cùng độ cao, cùng hàng, viền nét đứt cùng màu thanh xanh; đầu trái nằm dưới thanh thật nên liền một khối. */
-.ds-ct__bar--planned { top: 11px; height: 30px; border: 2px dashed rgba(0, 51, 102, 0.6); border-left: 0; border-radius: 0 6px 6px 0; background: rgba(0, 51, 102, 0.05); }
-.ds-ct__bar--moved { background: repeating-linear-gradient(135deg, var(--primary-light) 0 6px, rgba(0, 51, 102, 0.16) 6px 12px); color: var(--primary); border: 1px solid rgba(0, 51, 102, 0.25); }
-.ds-ct__bar--opening { background: rgba(0, 51, 102, 0.12); color: var(--primary); }
+.ds-ct__bar--planned { top: 11px; height: 30px; border: 2px dashed color-mix(in srgb, var(--primary) 60%, transparent); border-left: 0; border-radius: 0 6px 6px 0; background: color-mix(in srgb, var(--primary) 5%, transparent); }
+.ds-ct__bar--moved { background: repeating-linear-gradient(135deg, var(--primary-light) 0 6px, color-mix(in srgb, var(--primary) 16%, transparent) 6px 12px); color: var(--primary); border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent); }
+.ds-ct__bar--opening { background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); }
 .ds-ct__today { position: absolute; top: 32px; bottom: 0; width: 0; border-left: 1.5px solid var(--error-strong); z-index: 1; opacity: .8; pointer-events: none; }
 .ds-ct__bar--planned { z-index: 0; justify-content: flex-end; padding: 0 6px; color: var(--primary); font-weight: 600; }
 /* Quá hạn: đoạn vàng đè lên đuôi thanh xanh (từ ngày rời dự kiến tới hôm nay), để thấy ngay phần đã vượt hạn. */
@@ -969,9 +969,9 @@ button.ds-chips-stage__step:disabled { cursor: not-allowed; opacity: .5; }
 .crew-panel__hint small { font-size: 12px; }
 .ds-ct__bar:not(.ds-ct__bar--planned) { min-width: max-content; }
 /* Rê chuột vào một chuyến: tên và hàng biểu đồ cùng tô xanh nhạt (trong suốt để vẫn thấy lưới ngày), thanh nổi bóng. */
-.ds-ct__name.is-hover, .ds-ct__name:hover { background: rgba(0, 51, 102, 0.07); }
-.ds-ct__row.is-hover { background: rgba(0, 51, 102, 0.07); }
-.ds-ct__row.is-hover .ds-ct__bar:not(.ds-ct__bar--planned) { box-shadow: 0 0 0 2px rgba(0, 51, 102, 0.25); }
+.ds-ct__name.is-hover, .ds-ct__name:hover { background: color-mix(in srgb, var(--primary) 7%, transparent); }
+.ds-ct__row.is-hover { background: color-mix(in srgb, var(--primary) 7%, transparent); }
+.ds-ct__row.is-hover .ds-ct__bar:not(.ds-ct__bar--planned) { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 25%, transparent); }
 
 /* Dialog ở điện thoại thành sheet từ đáy (docs/catoro-ke-hoach-responsive-mobile.md mục 4.3): bám đáy, rộng hết màn,
    bo trên 20px, thân cuộn khi dài, chân dính đáy, nút chia đều 44px, chừa vùng an toàn đáy iPhone. Một quy tắc cho

@@ -5,16 +5,17 @@
 // Bài "app": chỉ có trong app máy tính, hiện khi mở từ app (app mở bản web kèm ?app=1). Link trong bộ giữ ?app=1.
 ;(function () {
   var GUIDE = {
-    "updated": "26/11/2026",
+    "updated": "08/12/2026",
     "groups": [
       {
         "id": "bat-dau",
         "title": "Bắt đầu",
-        "summary": "Cài Catoro cho văn phòng, đăng nhập, mở và cập nhật Catoro.",
+        "summary": "Cài Catoro cho văn phòng, đăng nhập, mở, cập nhật Catoro và đổi giao diện.",
         "items": [
           "cai-dat-van-phong",
           "dang-nhap",
-          "cai-dat-cap-nhat"
+          "cai-dat-cap-nhat",
+          "giao-dien"
         ]
       },
       {
@@ -57,11 +58,12 @@
       {
         "id": "quan-tri",
         "title": "Quản trị văn phòng",
-        "summary": "Tài khoản, vai trò, danh mục, mục tiêu, máy và mã PIN.",
+        "summary": "Tài khoản, vai trò, danh mục, mục tiêu, máy, sao lưu và mã PIN.",
         "items": [
           "vai-tro",
           "tai-khoan",
           "nhieu-may",
+          "sao-luu",
           "ma-pin"
         ]
       },
@@ -140,7 +142,7 @@
           "nguoi-phu-trach",
           "thu-muc-ho-so"
         ],
-        "keywords": "Thêm thuyền viên · Hồ sơ thuyền viên"
+        "keywords": "Thêm thuyền viên · Quét CCCD hai mặt · Hồ sơ thuyền viên"
       },
       "giay-to": {
         "title": "Giấy tờ và AI đọc giấy",
@@ -154,7 +156,7 @@
           "thuyen-vien",
           "thu-muc-ho-so"
         ],
-        "keywords": "Nạp giấy tờ bằng AI · Nhắc giấy sắp hết hạn"
+        "keywords": "Nạp giấy tờ bằng AI · CCCD hai mặt mặt sau · Nhắc giấy sắp hết hạn"
       },
       "doi-tac": {
         "title": "Đối tác",
@@ -410,7 +412,7 @@
       },
       "thu-muc-ho-so": {
         "title": "Thư mục hồ sơ",
-        "summary": "Giấy tờ nằm ở đâu trên máy chính, bảo vệ máy chính, sao lưu.",
+        "summary": "Giấy tờ nằm ở đâu trên máy chính, bảo vệ máy chính, sao lưu dữ liệu.",
         "group": "may-tinh",
         "jobs": [
           "dy",
@@ -424,11 +426,11 @@
           "giay-to",
           "cai-dat-cap-nhat"
         ],
-        "keywords": "Thư mục hồ sơ · Bảo vệ máy chính · Không có sao lưu trong Catoro · Quét giấy tờ bằng AI · Cập nhật"
+        "keywords": "Thư mục hồ sơ · Bảo vệ máy chính · Sao lưu · Quét giấy tờ bằng AI · Cập nhật"
       },
       "cai-dat-cap-nhat": {
         "title": "Cài đặt, mở, cập nhật và gỡ Catoro",
-        "summary": "Tải bộ cài, mở Catoro khi gặp lỗi, kênh cập nhật, gỡ Catoro trên Windows và Ubuntu.",
+        "summary": "Tải bộ cài cho Windows, Mac, Ubuntu; mục Có bản cập nhật; gỡ Catoro ngay trong app.",
         "group": "may-tinh",
         "jobs": [
           "dy",
@@ -441,7 +443,39 @@
           "cai-dat-van-phong",
           "nhieu-may"
         ],
-        "keywords": "Tải và cài · Cập nhật · Gỡ cài đặt · Mở Catoro"
+        "keywords": "Tải và cài · Mac macOS dmg · Cập nhật · Có bản cập nhật · Kiểm bản mới · Gỡ cài đặt · Thông tin app · Mở Catoro · Gửi báo lỗi"
+      },
+      "giao-dien": {
+        "title": "Đổi giao diện",
+        "summary": "Chọn kiểu giao diện Cảng biển (mặc định) hoặc Xám tối giản.",
+        "group": "bat-dau",
+        "jobs": [
+          "dy",
+          "kt",
+          "mg",
+          "qt"
+        ],
+        "app": false,
+        "related": [
+          "dang-nhap",
+          "cai-dat-cap-nhat"
+        ],
+        "keywords": "Đổi giao diện · Cảng biển · Xám tối giản · theme màu cam navy · Cài đặt"
+      },
+      "sao-luu": {
+        "title": "Sao lưu dữ liệu",
+        "summary": "Tự sao lưu máy chính ra USB, ổ cứng rời theo lịch; khi báo lỗi; sao lưu lên cloud.",
+        "group": "quan-tri",
+        "jobs": [
+          "qt"
+        ],
+        "app": true,
+        "related": [
+          "thu-muc-ho-so",
+          "cai-dat-van-phong",
+          "nhieu-may"
+        ],
+        "keywords": "Bật tự sao lưu · USB ổ cứng rời · Lịch hằng ngày hằng tuần hằng tháng · Sao lưu ngay · Nhật ký · Khi thẻ báo lỗi · Google Drive OneDrive cloud · Lấy lại dữ liệu khôi phục"
       },
       "hoi-dap": {
         "title": "Hỏi đáp",
@@ -484,8 +518,8 @@
     return node
   }
   var store = {
-    get: function (k) { try { return localStorage.getItem(k) } catch (e) { return null } },
-    set: function (k, v) { try { localStorage.setItem(k, v) } catch (e) { /* trình duyệt chặn: bỏ qua */ } },
+    get: function (k) { try { return localStorage.getItem(k) } catch { return null } },
+    set: function (k, v) { try { localStorage.setItem(k, v) } catch { /* trình duyệt chặn: bỏ qua */ } },
   }
 
   function sidebar(current) {
@@ -496,7 +530,7 @@
       return links ? '<p>' + esc(g.title) + '</p>' + links : ''
     }).join('') + '<span class="empty" id="toc-empty">Không có bài nào khớp.</span>'
     var side = el('aside', { class: 'side', id: 'side', 'aria-label': 'Mục lục' },
-      '<a class="brand" href="index.html"><i><img src="/favicon.svg" alt=""></i><span><b>Catoro</b><small>Hướng dẫn sử dụng</small></span></a>' +
+      '<a class="brand" href="index.html"><i><img src="/favicon.svg" alt=""></i><span><b>Cat<em>oro</em></b><small>Hướng dẫn sử dụng</small></span></a>' +
       '<label class="find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
       '<input id="find" type="search" placeholder="Lọc mục lục…" aria-label="Lọc mục lục"></label>' +
       '<nav class="toc" id="toc">' + toc + '</nav>')

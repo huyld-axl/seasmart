@@ -6,22 +6,22 @@
 <title>Catoro chưa mở được</title>
 <style>
   /* Màn lỗi khởi động (wireframe 7, GĐ1 mục 3.2). Mã lỗi và thời điểm lấy từ query. */
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f4f4f6; color: #2c2c2c; font: 14px/1.5 'Inter', system-ui, 'Segoe UI', sans-serif; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f3f6f9; color: #14284b; font: 14px/1.5 'Be Vietnam Pro', 'Inter', system-ui, 'Segoe UI', sans-serif; }
   .box { width: min(480px, calc(100% - 32px)); background: #fff; border-radius: 16px; padding: 28px; display: grid; gap: 14px; }
   h1 { margin: 0; font-size: 16px; }
   .err { padding: 10px 12px; border-radius: 8px; background: #fef2f2; color: #c10007; }
-  .muted { margin: 0; color: #707070; }
-  .code { font-family: ui-monospace, monospace; font-size: 12px; background: #e7e8ec; padding: 8px 10px; border-radius: 8px; }
+  .muted { margin: 0; color: #4b5e78; }
+  .code { font-family: ui-monospace, monospace; font-size: 12px; background: #e4ecf4; padding: 8px 10px; border-radius: 8px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-  button { font: inherit; border: 1px solid #d3d5db; background: #fff; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
-  button.pri { background: #003366; border-color: #003366; color: #fff; }
-  textarea { font: inherit; border: 1px solid #d3d5db; border-radius: 8px; padding: 8px 10px; min-height: 64px; resize: vertical; }
+  button { font: inherit; border: 1px solid #a3b3c5; background: #fff; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  button.pri { background: #c4580a; border-color: #c4580a; color: #fff; }
+  textarea { font: inherit; border: 1px solid #a3b3c5; border-radius: 8px; padding: 8px 10px; min-height: 64px; resize: vertical; }
   .report { display: grid; gap: 8px; }
   .report[hidden] { display: none; }
   .ok { padding: 10px 12px; border-radius: 8px; background: #ecfdf5; color: #007a55; }
   .ok[hidden], .err[hidden] { display: none; }
   button:disabled { opacity: .6; cursor: default; }
-  button:focus-visible { outline: 2px solid #003366; outline-offset: 2px; }
+  button:focus-visible { outline: 2px solid #c4580a; outline-offset: 2px; }
 </style>
 </head>
 <body>

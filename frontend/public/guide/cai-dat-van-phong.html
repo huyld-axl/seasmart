@@ -18,7 +18,7 @@
       <p class="lead">Cài Catoro cho cả văn phòng theo đúng thứ tự, và xử lý khi máy nhân viên không nối được.</p>
     </header>
     <section id="cai-dat-van-phong">
-      <p>Bản Catoro tải về máy tính (Windows hoặc Ubuntu) không để dữ liệu trên mạng. Toàn bộ dữ liệu của văn phòng nằm trên <b>một máy chính</b>. Các máy còn lại là <b>máy nhân viên</b> (máy phụ): chúng nối vào máy chính qua mạng nội bộ của văn phòng (cùng wifi hoặc cùng dây mạng) và làm việc trên dữ liệu của máy chính. Internet chỉ cần lúc đăng nhập.</p>
+      <p>Bản Catoro tải về máy tính (Windows, Mac hoặc Ubuntu) không để dữ liệu trên mạng. Toàn bộ dữ liệu của văn phòng nằm trên <b>một máy chính</b>. Các máy còn lại là <b>máy nhân viên</b> (máy phụ): chúng nối vào máy chính qua mạng nội bộ của văn phòng (cùng wifi hoặc cùng dây mạng) và làm việc trên dữ liệu của máy chính. Internet chỉ cần lúc đăng nhập.</p>
 
       <figure>
         <svg class="net" viewBox="0 0 520 292" role="img" aria-labelledby="net-t">
@@ -55,7 +55,7 @@
           <thead><tr><th>Cần có</th><th>Chi tiết</th></tr></thead>
           <tbody>
             <tr><td>Tài khoản quản trị văn phòng</td><td>Khi văn phòng mua Catoro, Catoro tạo sẵn tài khoản quản trị bằng email văn phòng cung cấp. Catoro không có trang đăng ký và không dùng mật khẩu.</td></tr>
-            <tr><td>Một máy làm máy chính</td><td>Nên là máy bàn, để ở văn phòng, bật suốt giờ làm. Windows 10 / 11 64-bit hoặc Ubuntu 22.04 / 24.04 64-bit, RAM từ 8 GB, ổ đĩa trống từ 10 GB. Không nên dùng máy xách tay hay mang về nhà.</td></tr>
+            <tr><td>Một máy làm máy chính</td><td>Nên là máy bàn, để ở văn phòng, bật suốt giờ làm. Windows 10 / 11 64-bit, macOS 12 trở lên hoặc Ubuntu 22.04 / 24.04 64-bit, RAM từ 8 GB, ổ đĩa trống từ 10 GB. Không nên dùng máy xách tay hay mang về nhà.</td></tr>
             <tr><td>Máy nhân viên</td><td>Cùng hệ điều hành như trên, RAM từ 4 GB.</td></tr>
             <tr><td>Cùng một mạng</td><td>Mọi máy vào cùng wifi hoặc cùng dây mạng của văn phòng. Wifi khách (Guest) thường chặn các máy nhìn thấy nhau, không dùng được.</td></tr>
             <tr><td>Internet</td><td>Cần khi đăng nhập (lần đầu và 30 ngày một lần). Làm việc hằng ngày giữa các máy không cần internet.</td></tr>
@@ -65,9 +65,10 @@
 
       <h3 id="a-cai-may-chinh-quan-tri-van-phong-lam">A. Cài máy chính (quản trị văn phòng làm)</h3>
       <ol class="steps">
-        <li><span>Ngồi ở máy đã chọn làm máy chính. Mở trình duyệt, vào <a href="../download/index.html">mcah.axalize.vn/download</a>, bấm <span class="ui">Tải cho Windows</span> hoặc <span class="ui">Tải cho Ubuntu (.deb)</span>.</span></li>
+        <li><span>Ngồi ở máy đã chọn làm máy chính. Mở trình duyệt, vào <a href="../download/index.html">mcah.axalize.vn/download</a>, bấm nút tải đầu trang (trang tự nhận máy đang dùng là Windows, Mac hay Ubuntu).</span></li>
         <li><span><b>Windows:</b> mở tệp <span class="ui">Catoro Setup ….exe</span> vừa tải. Nếu hiện "Windows đã bảo vệ máy tính của bạn", bấm <span class="ui">Thêm thông tin</span> → <span class="ui">Vẫn chạy</span>. Làm theo bộ cài tới khi xong. Khi Windows hỏi <b>"Bạn có muốn cho phép ứng dụng này thực hiện thay đổi?"</b>, bấm <span class="ui">Có</span>: đây là bước mở cổng để máy nhân viên nối vào được.<br>
-          <b>Ubuntu:</b> mở tệp <span class="ui">catoro-desktop_….deb</span> bằng App Center và bấm Cài, hoặc mở Terminal ở thư mục Tải về và chạy <code>sudo apt install ./mcah-desktop_*.deb</code>.</span></li>
+          <b>Ubuntu:</b> mở tệp <span class="ui">catoro-desktop_….deb</span> bằng App Center và bấm Cài, hoặc mở Terminal ở thư mục Tải về và chạy <code>sudo apt install ./catoro-desktop_*.deb</code>.<br>
+          <b>Mac:</b> mở tệp <span class="ui">.dmg</span> (chọn bản <b>chip Apple</b> cho Mac M1 trở lên, bản <b>chip Intel</b> cho Mac cũ), kéo Catoro vào thư mục Ứng dụng. Lần đầu mở, nếu macOS báo chưa xác minh nhà phát triển, vào <span class="ui">Cài đặt hệ thống</span> → <span class="ui">Quyền riêng tư &amp; Bảo mật</span> → <span class="ui">Vẫn mở</span>.</span></li>
         <li><span>Mở <b>Catoro</b> từ menu ứng dụng (hoặc biểu tượng trên màn hình). Lần đầu mất vài giây để chuẩn bị dữ liệu.</span></li>
         <li><span>Bấm <span class="ui">Đăng nhập qua trình duyệt</span>. Trình duyệt mở trang đăng nhập Catoro: bấm <span class="ui">Tiếp tục với Google</span> nếu email quản trị là tài khoản Google; nếu không, nhập email, bấm <span class="ui">Tiếp tục với email</span>, mở hộp thư lấy <b>mã 6 số</b> và nhập vào trang.</span></li>
         <li><span>Trang báo "Đã đăng nhập". Quay lại cửa sổ Catoro, app tự vào. App không tự vào thì bấm <span class="ui">Nhập mã thủ công</span> và dán mã 8 ký tự trên trang.</span></li>
@@ -77,16 +78,16 @@
       </ol>
       <div class="shots">
         <figure>
-          <a href="anh/cai-dang-nhap.webp" target="_blank" rel="noopener"><img src="anh/cai-dang-nhap.webp" width="992" height="652" loading="lazy" alt="Màn Đăng nhập Catoro với nút Đăng nhập qua trình duyệt"></a>
+          <a href="anh/cai-dang-nhap.webp" target="_blank" rel="noopener"><img src="anh/cai-dang-nhap.webp" width="896" height="640" loading="lazy" alt="Màn Đăng nhập Catoro với nút Đăng nhập qua trình duyệt"></a>
           <figcaption>Bước A4: bấm <b>Đăng nhập qua trình duyệt</b>.</figcaption>
         </figure>
         <figure>
-          <a href="anh/cai-may-chinh.webp" target="_blank" rel="noopener"><img src="anh/cai-may-chinh.webp" width="992" height="712" loading="lazy" alt="Màn Cài máy chính cho văn phòng"></a>
+          <a href="anh/cai-may-chinh.webp" target="_blank" rel="noopener"><img src="anh/cai-may-chinh.webp" width="896" height="692" loading="lazy" alt="Màn Cài máy chính cho văn phòng"></a>
           <figcaption>Bước A6: kiểm tên văn phòng rồi bấm <b>Dùng máy này làm máy chính</b>.</figcaption>
         </figure>
       </div>
         <figure>
-          <a href="anh/cai-ten-may-chinh.webp" target="_blank" rel="noopener"><img src="anh/cai-ten-may-chinh.webp" width="1520" height="582" loading="lazy" alt="Thẻ Máy chính của văn phòng trong Cài đặt trên máy này"></a>
+          <a href="anh/cai-ten-may-chinh.webp" target="_blank" rel="noopener"><img src="anh/cai-ten-may-chinh.webp" width="1520" height="584" loading="lazy" alt="Thẻ Máy chính của văn phòng trong Cài đặt trên máy này"></a>
           <figcaption>Bước A8: tên và địa chỉ máy chính ở <b>Cài đặt trên máy này</b>. Ghi lại hai dòng in đậm.</figcaption>
         </figure>
       <div class="note note--warn">
@@ -119,11 +120,11 @@
       </ol>
       <div class="shots">
         <figure>
-          <a href="anh/cai-noi-tim-thay.webp" target="_blank" rel="noopener"><img src="anh/cai-noi-tim-thay.webp" width="992" height="810" loading="lazy" alt="Màn Nối máy chính, đã tìm thấy máy chính trong mạng"></a>
+          <a href="anh/cai-noi-tim-thay.webp" target="_blank" rel="noopener"><img src="anh/cai-noi-tim-thay.webp" width="896" height="788" loading="lazy" alt="Màn Nối máy chính, đã tìm thấy máy chính trong mạng"></a>
           <figcaption>Bước C5, tìm thấy: chọn máy chính rồi bấm <b>Nối</b>.</figcaption>
         </figure>
         <figure>
-          <a href="anh/cai-noi-go-tay.webp" target="_blank" rel="noopener"><img src="anh/cai-noi-go-tay.webp" width="992" height="786" loading="lazy" alt="Màn Nối máy chính, gõ địa chỉ máy chính bằng tay"></a>
+          <a href="anh/cai-noi-go-tay.webp" target="_blank" rel="noopener"><img src="anh/cai-noi-go-tay.webp" width="896" height="764" loading="lazy" alt="Màn Nối máy chính, gõ địa chỉ máy chính bằng tay"></a>
           <figcaption>Bước C5, không tìm thấy: gõ tên hoặc địa chỉ máy chính rồi bấm <b>Nối</b>.</figcaption>
         </figure>
       </div>
@@ -165,7 +166,7 @@
         <li>Sáng: bật máy chính và mở Catoro trước, rồi các máy nhân viên mới mở Catoro.</li>
         <li>Không tắt máy chính hay thoát Catoro trên máy chính khi còn người đang làm. Catoro tự giữ máy chính không ngủ khi đang mở.</li>
         <li>Địa chỉ máy chính có thể đổi sau khi khởi động lại modem / router. Nên nhờ người lo mạng đặt <b>địa chỉ IP cố định</b> cho máy chính.</li>
-        <li>Catoro không tự sao lưu: dữ liệu chỉ nằm trên máy chính. Văn phòng tự có cách sao lưu máy chính. Muốn đổi sang máy chính khác, liên hệ hỗ trợ Catoro trước, không tự gỡ Catoro trên máy chính.</li>
+        <li>Dữ liệu chỉ nằm trên máy chính. Quản trị nên bật tự sao lưu ra USB hoặc ổ cứng rời ngay sau khi cài (bài <a href="sao-luu.html">Sao lưu dữ liệu</a>). Muốn đổi sang máy chính khác, liên hệ hỗ trợ Catoro trước, không tự gỡ Catoro trên máy chính.</li>
         <li>Nhân viên nghỉ hoặc mất máy: quản trị vào <span class="ui">Quản trị</span> → <span class="ui">Máy trong văn phòng</span> → <span class="ui">Gỡ</span> máy đó, và tắt tài khoản ở <span class="ui">Quản trị</span> → <span class="ui">Tài khoản</span>.</li>
       </ul>
     </section>

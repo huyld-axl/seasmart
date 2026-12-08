@@ -128,9 +128,32 @@ function isOverdue(s, now) {
   return Boolean(since) && new Date(since) < before
 }
 
+// ---- USB rút ra cắm lại ----
+// Windows có thể đổi ký tự ổ (E: thành F:), Ubuntu / macOS có thể đổi tên chỗ gắn (USB thành USB1). Mỗi nơi lưu có một tệp
+// đánh dấu (mã ngẫu nhiên) trong "Catoro - Sao lưu"; không thấy đường dẫn cũ thì tìm cùng đường dẫn ở các ổ khác, thấy đúng
+// mã thì dùng chỗ mới (ghi vào lịch sử).
+const MARKER = '.catoro-sao-luu-id'
+
+function moveCandidates(dir, { platform = process.platform, readdir = (d) => fs.readdirSync(d) } = {}) {
+  if (platform === 'win32') {
+    const m = /^([A-Za-z]):(\\.*)?$/.exec(dir)
+    if (!m) return []
+    return [...'DEFGHIJKLMNOPQRSTUVWXYZ'].filter((l) => l !== m[1].toUpperCase()).map((l) => `${l}:${m[2] || '\\'}`)
+  }
+  const m = /^(\/Volumes|\/media\/[^/]+|\/run\/media\/[^/]+|\/media)\/([^/]+)(\/.*)?$/.exec(dir)
+  if (!m) return []
+  let names = []
+  try {
+    names = readdir(m[1])
+  } catch {
+    return []
+  }
+  return names.filter((n) => n !== m[2]).map((n) => `${m[1]}/${n}${m[3] || ''}`)
+}
+
 const isGoogleDrivePath = (dir) => /(^|[\\/])(My Drive|Drive của tôi|Google Drive)([\\/]|$)/.test(dir) || /GoogleDrive-/.test(dir)
 
-function createUserBackup({ stateFile, dataDir, snapshot, notify = () => {}, log = console, retryMs = RETRY_MS, now = () => Date.now() }) {
+function createUserBackup({ stateFile, dataDir, snapshot, notify = () => {}, log = console, retryMs = RETRY_MS, now = () => Date.now(), candidates = moveCandidates }) {
   let running = null
   let retryTimer = null
   let retryAt = null
@@ -154,6 +177,41 @@ function createUserBackup({ stateFile, dataDir, snapshot, notify = () => {}, log
     }
   }
 
+  const markerOf = (dir) => {
+    try {
+      return fs.readFileSync(path.join(dir, SUBDIR, MARKER), 'utf8').trim()
+    } catch {
+      return null
+    }
+  }
+  // Ghi tệp đánh dấu cho nơi lưu (giữ mã cũ nếu đã có).
+  function ensureMarker(dir, id) {
+    const target = path.join(dir, SUBDIR)
+    fs.mkdirSync(target, { recursive: true })
+    const have = markerOf(dir)
+    if (have) return have
+    const fresh = id || require('crypto').randomBytes(12).toString('hex')
+    fs.writeFileSync(path.join(target, MARKER), fresh)
+    return fresh
+  }
+  // Nơi lưu hiện tại: đường dẫn cũ nếu còn thấy, không thì chỗ mới của cùng USB (cùng mã đánh dấu), không thì null.
+  function locate(s) {
+    if (!s.dir) return null
+    if (reachable(s.dir)) return s.dir
+    if (!s.markerId) return null
+    return candidates(s.dir).find((c) => reachable(c) && markerOf(c) === s.markerId) || null
+  }
+  // Thấy USB ở chỗ mới: đổi nơi lưu sang đó, ghi lịch sử.
+  function followMove(s) {
+    const found = locate(s)
+    if (!found || found === s.dir) return s
+    const stamp = new Date(now()).toISOString()
+    const next = { ...s, dir: found, history: [{ kind: 'dir_moved', from: s.dir, to: found, at: stamp, by: null }, ...(s.history || [])].slice(0, HISTORY_MAX) }
+    write(next)
+    log.log?.(`Sao lưu: USB đổi chỗ ${s.dir} → ${found}`)
+    return next
+  }
+
   // Nơi lưu nằm cùng ổ với dữ liệu của app: ổ hỏng là mất cả hai. Thư mục Google Drive thì không tính (tệp được tải lên mạng).
   function sameDisk(dir) {
     try {
@@ -164,7 +222,7 @@ function createUserBackup({ stateFile, dataDir, snapshot, notify = () => {}, log
   }
 
   function status() {
-    const s = read()
+    const s = followMove(read())
     const dir = s.dir || null
     const ok = reachable(dir)
     const plan = planOf(s)
@@ -217,6 +275,7 @@ function createUserBackup({ stateFile, dataDir, snapshot, notify = () => {}, log
       if (resolved !== next.dir) {
         changes.push({ kind: 'dir', from: next.dir || null, to: resolved })
         next.dir = resolved
+        next.markerId = ensureMarker(resolved)
       }
     }
     const before = planOf(next)
@@ -258,7 +317,7 @@ function createUserBackup({ stateFile, dataDir, snapshot, notify = () => {}, log
   }
 
   async function doRun(reason) {
-    const s = read()
+    const s = followMove(read())
     const started = new Date(now())
     let result
     try {
@@ -266,6 +325,12 @@ function createUserBackup({ stateFile, dataDir, snapshot, notify = () => {}, log
       if (!reachable(s.dir)) throw new Error('Không thấy nơi sao lưu. Cắm USB / ổ cứng rời rồi thử lại.')
       const target = path.join(s.dir, SUBDIR)
       fs.mkdirSync(target, { recursive: true })
+      const markerId = ensureMarker(s.dir, s.markerId)
+      if (markerId !== s.markerId) write({ ...read(), markerId })
+      // Tệp dở của lần trước (USB rút ra giữa chừng thì không kịp dọn): bỏ đi.
+      for (const n of fs.readdirSync(target)) {
+        if (/^catoro-sao-luu-.*\.zip\.part$/.test(n)) fs.rmSync(path.join(target, n), { force: true })
+      }
       const name = backupFileName(started, (n) => fs.existsSync(path.join(target, n)))
       const r = await snapshot(path.join(target, name))
       const keep = s.keep || KEEP_DEFAULT
@@ -355,4 +420,4 @@ function createUserBackup({ stateFile, dataDir, snapshot, notify = () => {}, log
   return { status, configure, run, whenIdle, tick, startScheduler, checkDir, markCloudRequest }
 }
 
-module.exports = { createUserBackup, backupFileName, filesToPrune, prevSlot, nextSlot, dueSlot, isOverdue, isGoogleDrivePath, planOf, SUBDIR, SCHEDULES, MONTH_DAYS }
+module.exports = { moveCandidates, createUserBackup, backupFileName, filesToPrune, prevSlot, nextSlot, dueSlot, isOverdue, isGoogleDrivePath, planOf, SUBDIR, SCHEDULES, MONTH_DAYS }

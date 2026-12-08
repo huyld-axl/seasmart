@@ -39,11 +39,11 @@ test('sao lưu: chạy, ghi vào "Catoro - Sao lưu", xoá bản vượt số gi
   await assert.rejects(() => ub.run(), /Chưa chọn nơi sao lưu/)
   ub.configure({ dir: usb, keep: 2 })
   const folder = path.join(usb, SUBDIR)
-  fs.mkdirSync(folder)
+  fs.mkdirSync(folder, { recursive: true })
   for (const n of ['catoro-sao-luu-2020-01-01-0000.zip', 'catoro-sao-luu-2020-01-02-0000.zip', 'cua-van-phong.txt']) fs.writeFileSync(path.join(folder, n), 'x')
   const r = await ub.run()
   assert.ok(r.ok)
-  const left = fs.readdirSync(folder).sort()
+  const left = fs.readdirSync(folder).filter((n) => !n.startsWith('.')).sort()
   assert.deepStrictEqual(left, ['catoro-sao-luu-2020-01-02-0000.zip', r.file, 'cua-van-phong.txt'].sort())
   const s = ub.status()
   assert.strictEqual(s.last.ok, true)
@@ -170,7 +170,7 @@ test('đổi nơi lưu / lịch: ghi lịch sử ai đổi, bản cũ ở nơi c
   assert.deepStrictEqual(s.history.map((h) => [h.kind, h.by]), [['dir', 'Lan'], ['dir', 'Huy'], ['schedule', 'Huy']])
   assert.strictEqual(s.history[0].from, usb)
   assert.deepStrictEqual(s.history[2].to, { schedule: 'monthly', time: '17:00', weekday: 5, monthDay: 'last' })
-  assert.strictEqual(fs.readdirSync(path.join(usb, SUBDIR)).length, 1)
+  assert.strictEqual(fs.readdirSync(path.join(usb, SUBDIR)).filter((n) => n.endsWith('.zip')).length, 1)
   assert.ok(s.nextAt)
   assert.throws(() => ub.configure({ monthDay: 20 }), /Ngày trong tháng/)
   assert.throws(() => ub.configure({ time: '25:00' }), /Giờ/)
@@ -186,4 +186,42 @@ test('giao diện: không gửi được thư mục; kiểm lịch và yêu cầ
   assert.throws(() => checkCloudRequest({ provider: 'x', contactName: 'Lan', contact: '0901234567' }), /dịch vụ/)
   assert.throws(() => checkCloudRequest({ provider: 'onedrive', contactName: 'Lan', contact: 'abc' }), /điện thoại/)
   assert.ok(isGoogleDrivePath('G:\\My Drive'))
+})
+
+test('USB rút ra cắm lại ở chỗ khác (đổi ký tự ổ / tên chỗ gắn): tự nhận đúng USB nhờ tệp đánh dấu', async () => {
+  const root = tmp()
+  const e = path.join(root, 'E')
+  const f = path.join(root, 'F')
+  const g = path.join(root, 'G')
+  fs.mkdirSync(e)
+  const data = tmp()
+  const ub = createUserBackup({
+    stateFile: path.join(data, 'backup.json'),
+    dataDir: data,
+    candidates: () => [g, f],
+    snapshot: async (out) => {
+      fs.writeFileSync(out, 'zip')
+      return { files: 1, missing: 0, bytes: 3 }
+    },
+    log: {},
+  })
+  ub.configure({ dir: e }, 'Huy')
+  await ub.run()
+  // Rút ra, cắm lại thành F; G là một USB khác không có tệp đánh dấu.
+  fs.renameSync(e, f)
+  fs.mkdirSync(g)
+  const s = ub.status()
+  assert.strictEqual(s.dir, f)
+  assert.strictEqual(s.reachable, true)
+  assert.strictEqual(s.history[0].kind, 'dir_moved')
+  await ub.run()
+  assert.strictEqual(fs.readdirSync(path.join(f, SUBDIR)).filter((n) => n.endsWith('.zip')).length, 2)
+})
+
+test('USB rút ra giữa chừng: tệp dở .part của lần trước được dọn ở lần sau', async () => {
+  const { ub, usb } = make()
+  ub.configure({ dir: usb })
+  fs.writeFileSync(path.join(usb, SUBDIR, 'catoro-sao-luu-2026-12-01-0900.zip.part'), 'do')
+  await ub.run()
+  assert.ok(!fs.readdirSync(path.join(usb, SUBDIR)).some((n) => n.endsWith('.part')))
 })

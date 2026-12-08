@@ -56,6 +56,7 @@ function planText(p) {
 // Một dòng lịch sử đổi cài đặt.
 function historyText(h) {
   if (h.kind === 'dir') return h.from ? `Đổi nơi lưu: ${h.from} → ${h.to}` : `Chọn nơi lưu ${h.to}`
+  if (h.kind === 'dir_moved') return `USB đổi chỗ, tự nhận: ${h.from} → ${h.to}`
   if (h.kind === 'cloud_request') return 'Gửi yêu cầu sao lưu lên cloud'
   return `Đổi lịch: ${planText(h.from)} → ${planText(h.to)}`
 }

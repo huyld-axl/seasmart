@@ -98,7 +98,7 @@ export const THEMES = {
   classic: {
     key: 'classic',
     label: 'Xám tối giản',
-    description: 'Giao diện quen thuộc: nền xám nhạt, màu nhấn navy.',
+    description: 'Xám dịu, navy trầm, gọn gàng như mặt biển lặng.',
     colors: COLORS,
     fontFamily: FONT_FAMILY,
     headingFont: FONT_FAMILY,
@@ -114,7 +114,7 @@ export const THEMES = {
   harbor: {
     key: 'harbor',
     label: 'Cảng biển',
-    description: 'Giống trang giới thiệu Catoro: cam và navy, thẻ trắng bo tròn, sidebar navy.',
+    description: 'Cam hoàng hôn trên nền navy, ấm như bến cảng lúc chiều về.',
     colors: { ...COLORS, ...HARBOR_COLORS },
     fontFamily: HARBOR_FONT_FAMILY,
     headingFont: HARBOR_HEADING_FONT,

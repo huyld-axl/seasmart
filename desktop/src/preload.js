@@ -44,6 +44,8 @@ contextBridge.exposeInMainWorld('catoro', {
   lanPairStatus: call('lan-pair-status'),
   lanInfo: call('lan-info'),
   lanRetry: call('lan-retry'),
+  uninstallInfo: call('uninstall-info'),
+  uninstall: call('uninstall'),
   openFolder: call('open-folder'),
   exportFolder: call('export-folder'),
   backupStatus: call('backup-status'),

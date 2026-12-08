@@ -128,7 +128,7 @@ export const THEMES = {
     },
   },
 }
-export const DEFAULT_THEME = 'classic'
+export const DEFAULT_THEME = 'harbor' // chủ dự án chốt 08/12/2026: theme Cảng biển là mặc định
 export const themeOf = (key) => THEMES[key] || THEMES[DEFAULT_THEME]
 
 // Biến CSS sinh từ cùng bộ trên, gắn vào :root lúc khởi động (main.jsx). Theme gốc ở :root, theme khác ở

@@ -40,6 +40,9 @@ export const desktop = {
   // Giai đoạn 6: có gì mới.
   whatsNew: () => bridge().whatsNew(),
   whatsNewSeen: () => bridge().whatsNewSeen(),
+  // Gỡ Catoro khỏi máy (chỉ gỡ chương trình, giữ dữ liệu).
+  uninstallInfo: () => bridge().uninstallInfo(),
+  uninstall: () => bridge().uninstall(),
   // Giai đoạn 4: thư mục hồ sơ.
   openFolder: (seafarerId) => bridge().openFolder(seafarerId),
   exportFolder: (opts) => bridge().exportFolder(opts),

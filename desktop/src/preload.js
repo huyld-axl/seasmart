@@ -53,6 +53,7 @@ contextBridge.exposeInMainWorld('catoro', {
   backupConfigure: call('backup-configure'),
   backupRun: call('backup-run'),
   backupOpenDir: call('backup-open-dir'),
+  backupCloudRequest: call('backup-cloud-request'),
   onExportProgress: (fn) => {
     const listener = (_event, p) => fn(p)
     ipcRenderer.on('catoro:export-progress', listener)

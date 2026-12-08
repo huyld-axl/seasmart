@@ -362,6 +362,20 @@ async function requireAdmin() {
   return data.user.full_name || data.user.email || null
 }
 
+// Mã văn phòng của máy chính (bảng office_info trong DB của máy).
+async function currentOfficeId() {
+  if (!database) return null
+  const { Client } = require('pg')
+  const client = new Client({ host: database.env.DB_HOST, port: +database.env.DB_PORT, user: database.env.DB_USER, password: database.env.DB_PASSWORD, database: database.env.DB_NAME })
+  await client.connect()
+  try {
+    const { rows } = await client.query('SELECT office_id FROM office_info WHERE id = 1')
+    return rows[0]?.office_id || null
+  } finally {
+    await client.end()
+  }
+}
+
 const backupHooks = {
   backupStatus: async () => {
     if (staffMode || !userBackup) return null
@@ -371,7 +385,7 @@ const backupHooks = {
   backupChooseDir: async () => {
     if (staffMode || !userBackup) throw new Error('Chỉ sao lưu được trên máy chính')
     const by = await requireAdmin()
-    const r = await dialog.showOpenDialog(mainWindow, { title: 'Chọn nơi sao lưu (USB, ổ cứng rời, Google Drive…)', properties: ['openDirectory', 'createDirectory'] })
+    const r = await dialog.showOpenDialog(mainWindow, { title: 'Chọn nơi sao lưu (USB, ổ cứng rời, thư mục…)', properties: ['openDirectory', 'createDirectory'] })
     if (r.canceled || !r.filePaths[0]) return userBackup.status()
     return userBackup.configure({ dir: r.filePaths[0] }, by)
   },
@@ -384,6 +398,30 @@ const backupHooks = {
     if (staffMode || !userBackup) throw new Error('Chỉ sao lưu được trên máy chính')
     await requireAdmin()
     return userBackup.run('manual')
+  },
+  // Lưu lên Google Drive / cloud: gửi yêu cầu cho hỗ trợ Catoro (ký bằng khoá máy chính qua cổng ký), bên mình liên hệ lại.
+  backupCloudRequest: async (req) => {
+    if (staffMode || !userBackup || !signerInfo) throw new Error('Chỉ gửi được từ máy chính')
+    const by = await requireAdmin()
+    const officeId = await currentOfficeId()
+    if (!officeId) throw new Error('Máy chính chưa gắn với văn phòng')
+    let r
+    try {
+      r = await fetch(`${signerInfo.url}/call`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-signer-token': signerInfo.token },
+        body: JSON.stringify({
+          office_id: officeId,
+          path: '/api/office/support-request',
+          body: { kind: 'backup_cloud', provider: req.provider, contact_name: req.contactName, contact: req.contact, note: req.note || null, app_version: app.getVersion() },
+        }),
+        signal: AbortSignal.timeout(30000),
+      }).then((x) => x.json())
+    } catch {
+      throw new Error('Không gửi được yêu cầu. Kiểm kết nối internet rồi thử lại.')
+    }
+    if (r.status !== 201) throw new Error(r.body?.message || r.error || 'Không gửi được yêu cầu. Thử lại sau.')
+    return userBackup.markCloudRequest(by)
   },
   backupOpenDir: () => {
     const s = userBackup?.status()

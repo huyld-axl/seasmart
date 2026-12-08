@@ -135,6 +135,20 @@ describe('tính năng qua máy chủ', () => {
   })
 })
 
+describe('yêu cầu hỗ trợ từ app', () => {
+  it('máy chính gửi yêu cầu sao lưu lên cloud: lưu kèm văn phòng, sai khoá / thiếu liên hệ bị từ chối', async () => {
+    const body = { kind: 'backup_cloud', provider: 'google_drive', contact_name: 'Chị Lan', contact: '0901 234 567', note: 'Muốn lưu lên Drive công ty', app_version: '0.9.18' }
+    const other = crypto.generateKeyPairSync('ed25519')
+    expect((await signed('POST', '/api/office/support-request', body, other.privateKey)).statusCode).toBe(401)
+    expect((await signed('POST', '/api/office/support-request', { ...body, contact: 'abc' })).statusCode).toBe(400)
+    expect((await signed('POST', '/api/office/support-request', { ...body, kind: 'khac' })).statusCode).toBe(400)
+    const res = await signed('POST', '/api/office/support-request', body)
+    expect(res.statusCode).toBe(201)
+    const { rows } = await pool().query('SELECT office_id, kind, provider, contact_name, contact, note FROM support_request')
+    expect(rows).toEqual([{ office_id: officeId, kind: 'backup_cloud', provider: 'google_drive', contact_name: 'Chị Lan', contact: '0901 234 567', note: 'Muốn lưu lên Drive công ty' }])
+  })
+})
+
 describe('trang quản trị nội bộ', () => {
   it('chỉ admin CLOUD_ADMIN_EMAIL (mật khẩu + mã) vào được; thêm khách, thêm quản trị, khoá tài khoản, nhật ký', async () => {
     const config = require('../src/config')

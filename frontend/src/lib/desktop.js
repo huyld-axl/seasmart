@@ -53,6 +53,7 @@ export const desktop = {
   backupConfigure: (opts) => bridge().backupConfigure(opts),
   backupRun: () => bridge().backupRun(),
   backupOpenDir: () => bridge().backupOpenDir(),
+  backupCloudRequest: (request) => bridge().backupCloudRequest(request),
 }
 
 // Lỗi từ app (ipcRenderer.invoke) kèm tiền tố kỹ thuật; bỏ đi cho người dùng đọc.

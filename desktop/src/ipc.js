@@ -6,7 +6,6 @@ const { openMail, attachmentDir, defaultMailApp } = require('./mail')
 const { getSettings, saveSettings } = require('./settings')
 const session = require('./session')
 const pin = require('./pin')
-const { findGoogleDrive } = require('./user-backup')
 
 const EXTERNAL = {
   thunderbird: 'https://www.thunderbird.net/vi/download/',
@@ -71,8 +70,8 @@ function checkSettings(s) {
   return out
 }
 
-// Cấu hình sao lưu từ giao diện: chỉ lịch, số bản giữ lại, hoặc một thư mục Google Drive app tự tìm thấy (chọn thư mục khác
-// phải qua hộp chọn thư mục của hệ điều hành ở tiến trình chính).
+// Cấu hình sao lưu từ giao diện: lịch (giờ, thứ, ngày trong tháng), số bản giữ lại. Thư mục lưu chỉ chọn qua hộp chọn thư mục
+// của hệ điều hành ở tiến trình chính, giao diện không gửi đường dẫn được.
 function checkBackupConfig(o) {
   if (!o || typeof o !== 'object') throw new Error('Cài đặt sao lưu không hợp lệ')
   const out = {}
@@ -80,16 +79,35 @@ function checkBackupConfig(o) {
     if (!['off', 'daily', 'weekly', 'monthly'].includes(o.schedule)) throw new Error('Lịch sao lưu không hợp lệ')
     out.schedule = o.schedule
   }
+  if (o.time !== undefined) {
+    if (typeof o.time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(o.time)) throw new Error('Giờ sao lưu không hợp lệ')
+    out.time = o.time
+  }
+  if (o.weekday !== undefined) {
+    if (!Number.isInteger(o.weekday) || o.weekday < 0 || o.weekday > 6) throw new Error('Thứ trong tuần không hợp lệ')
+    out.weekday = o.weekday
+  }
+  if (o.monthDay !== undefined) {
+    if (![1, 10, 15, 'last'].includes(o.monthDay)) throw new Error('Ngày trong tháng không hợp lệ')
+    out.monthDay = o.monthDay
+  }
   if (o.keep !== undefined) {
     if (!Number.isInteger(o.keep) || o.keep < 1 || o.keep > 100) throw new Error('Số bản giữ lại từ 1 đến 100')
     out.keep = o.keep
   }
-  if (o.googleDrive !== undefined) {
-    const found = findGoogleDrive()
-    if (typeof o.googleDrive !== 'string' || !found.includes(o.googleDrive)) throw new Error('Không thấy thư mục Google Drive này')
-    out.dir = o.googleDrive
-  }
   return out
+}
+
+const PHONE = /^(\+?84|0)\d{9,10}$/
+// Yêu cầu lưu lên Google Drive / cloud gửi hỗ trợ Catoro (cloud/src/routes/support.js kiểm lại).
+function checkCloudRequest(o) {
+  if (!o || typeof o !== 'object') throw new Error('Yêu cầu không hợp lệ')
+  if (!['google_drive', 'onedrive', 'dropbox', 'other'].includes(o.provider)) throw new Error('Chọn dịch vụ lưu trữ')
+  const contactName = str(String(o.contactName ?? '').trim(), 120, 'Tên người liên hệ')
+  if (!contactName) throw new Error('Nhập tên người liên hệ')
+  const contact = str(String(o.contact ?? '').trim(), 120, 'Số điện thoại hoặc email')
+  if (!(PHONE.test(contact.replace(/[\s.-]/g, '')) || EMAIL.test(contact))) throw new Error('Số điện thoại hoặc email chưa đúng')
+  return { provider: o.provider, contactName, contact, note: str(String(o.note ?? '').trim(), 2000, 'Ghi chú') }
 }
 
 // hooks: { relaunch, openLogs, checkUpdate, lanStatus, lanFind, lanPair, lanPairStatus, lanInfo, lanRetry }
@@ -164,6 +182,7 @@ function registerIpc(hooks) {
   handle('backup-configure', (opts) => hooks.backupConfigure(checkBackupConfig(opts)))
   handle('backup-run', () => hooks.backupRun())
   handle('backup-open-dir', () => hooks.backupOpenDir())
+  handle('backup-cloud-request', (o) => hooks.backupCloudRequest(checkCloudRequest(o)))
   handle('startup-retry', () => hooks.relaunch())
   handle('open-logs', () => hooks.openLogs())
   // Báo lỗi khởi động: ghi chú của người dùng tối đa 2000 ký tự; app tự gom log, người dùng không chọn được tệp nào.
@@ -174,4 +193,4 @@ function registerIpc(hooks) {
   handle('quit', () => app.quit())
 }
 
-module.exports = { registerIpc, checkMail, checkSettings, checkBackupConfig }
+module.exports = { registerIpc, checkMail, checkSettings, checkBackupConfig, checkCloudRequest }

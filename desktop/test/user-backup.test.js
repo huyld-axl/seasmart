@@ -4,8 +4,8 @@ const assert = require('node:assert')
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
-const { createUserBackup, backupFileName, filesToPrune, isDue, findGoogleDrive, isGoogleDrivePath, SUBDIR } = require('../src/user-backup')
-const { checkBackupConfig } = require('../src/ipc')
+const { createUserBackup, backupFileName, filesToPrune, prevSlot, nextSlot, dueSlot, isOverdue, isGoogleDrivePath, SUBDIR } = require('../src/user-backup')
+const { checkBackupConfig, checkCloudRequest } = require('../src/ipc')
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'catoro-sao-luu-'))
 
@@ -22,31 +22,6 @@ test('sao lưu: chỉ xoá bản cũ do Catoro tạo, giữ đủ số bản m�
   assert.deepStrictEqual(filesToPrune(names, 10), [])
   const sameMinute = ['catoro-sao-luu-2026-12-08-0905-2.zip', 'catoro-sao-luu-2026-12-08-0905.zip', 'catoro-sao-luu-2026-12-08-0905-10.zip', 'catoro-sao-luu-2026-12-08-0905-3.zip']
   assert.deepStrictEqual(filesToPrune(sameMinute, 2), ['catoro-sao-luu-2026-12-08-0905.zip', 'catoro-sao-luu-2026-12-08-0905-2.zip'])
-})
-
-test('sao lưu: lịch hằng ngày / hằng tuần, tắt thì không chạy', () => {
-  const now = Date.parse('2026-12-08T10:00:00Z')
-  assert.strictEqual(isDue({ schedule: 'off', lastOkAt: null, now }), false)
-  assert.strictEqual(isDue({ schedule: 'daily', lastOkAt: null, now }), true)
-  assert.strictEqual(isDue({ schedule: 'daily', lastOkAt: '2026-12-07T09:30:00Z', now }), true)
-  assert.strictEqual(isDue({ schedule: 'daily', lastOkAt: '2026-12-08T02:00:00Z', now }), false)
-  assert.strictEqual(isDue({ schedule: 'weekly', lastOkAt: '2026-12-05T10:00:00Z', now }), false)
-  assert.strictEqual(isDue({ schedule: 'weekly', lastOkAt: '2026-12-01T09:00:00Z', now }), true)
-})
-
-test('sao lưu: tìm thư mục Google Drive trên máy (không gọi mạng)', () => {
-  const win = findGoogleDrive({ platform: 'win32', home: 'C:\\Users\\a', exists: (p) => p === 'G:\\My Drive' })
-  assert.deepStrictEqual(win, ['G:\\My Drive'])
-  const mac = findGoogleDrive({
-    platform: 'darwin',
-    home: '/Users/a',
-    readdir: () => ['GoogleDrive-a@x.vn', 'OneDrive'],
-    exists: (p) => p === '/Users/a/Library/CloudStorage/GoogleDrive-a@x.vn/Drive của tôi',
-  })
-  assert.deepStrictEqual(mac, ['/Users/a/Library/CloudStorage/GoogleDrive-a@x.vn/Drive của tôi'])
-  assert.deepStrictEqual(findGoogleDrive({ platform: 'linux', home: '/home/a', exists: () => false }), [])
-  assert.ok(isGoogleDrivePath('G:\\My Drive'))
-  assert.ok(!isGoogleDrivePath('/media/a/USB'))
 })
 
 test('sao lưu: chạy, ghi vào "Catoro - Sao lưu", xoá bản vượt số giữ lại, ghi kết quả', async () => {
@@ -75,30 +50,6 @@ test('sao lưu: chạy, ghi vào "Catoro - Sao lưu", xoá bản vượt số gi
   assert.strictEqual(s.lastOkAt, s.last.at)
 })
 
-test('sao lưu: lỗi thì ghi lại, giữ lần thành công trước', async () => {
-  const data = tmp()
-  const usb = tmp()
-  let fail = false
-  const ub = createUserBackup({
-    stateFile: path.join(data, 'backup.json'),
-    dataDir: data,
-    snapshot: async (out) => {
-      if (fail) throw new Error('Ổ đĩa đầy, không chụp được dữ liệu')
-      fs.writeFileSync(out, 'zip')
-      return { files: 1, missing: 0, bytes: 3 }
-    },
-    log: {},
-  })
-  ub.configure({ dir: usb })
-  await ub.run()
-  const okAt = ub.status().lastOkAt
-  fail = true
-  await assert.rejects(() => ub.run(), /Ổ đĩa đầy/)
-  const s = ub.status()
-  assert.strictEqual(s.last.ok, false)
-  assert.strictEqual(s.lastOkAt, okAt)
-})
-
 test('sao lưu: không nhận nơi lưu không có, hoặc nằm trong thư mục dữ liệu của app', () => {
   const data = tmp()
   const ub = createUserBackup({ stateFile: path.join(data, 'backup.json'), dataDir: data, snapshot: async () => ({}), log: {} })
@@ -109,49 +60,130 @@ test('sao lưu: không nhận nơi lưu không có, hoặc nằm trong thư mụ
   assert.throws(() => ub.configure({ schedule: 'daily' }), /Chọn nơi sao lưu trước/)
 })
 
-test('sao lưu: giao diện không gửi được thư mục tuỳ ý, chỉ lịch / số bản / Google Drive app tìm thấy', () => {
-  assert.deepStrictEqual(checkBackupConfig({ schedule: 'weekly', keep: 5 }), { schedule: 'weekly', keep: 5 })
-  assert.deepStrictEqual(checkBackupConfig({ dir: '/etc' }), {})
-  assert.throws(() => checkBackupConfig({ schedule: 'hourly' }), /Lịch/)
-  assert.throws(() => checkBackupConfig({ keep: 0 }), /Số bản/)
-  assert.throws(() => checkBackupConfig({ googleDrive: '/tmp' }), /Google Drive/)
+
+const D = (y, m, d, h = 0, min = 0) => new Date(y, m - 1, d, h, min).getTime()
+const iso = (y, m, d, h = 0, min = 0) => new Date(y, m - 1, d, h, min).toISOString()
+
+test('lịch: hằng ngày theo giờ, hằng tuần theo thứ + giờ', () => {
+  const daily = { schedule: 'daily', time: '17:30' }
+  assert.strictEqual(prevSlot(daily, D(2026, 12, 8, 18)).getTime(), D(2026, 12, 8, 17, 30))
+  assert.strictEqual(prevSlot(daily, D(2026, 12, 8, 9)).getTime(), D(2026, 12, 7, 17, 30))
+  assert.strictEqual(nextSlot(daily, D(2026, 12, 8, 9)).getTime(), D(2026, 12, 8, 17, 30))
+  // 8/12/2026 là thứ Ba. Thứ Sáu (5) lúc 12:00.
+  const weekly = { schedule: 'weekly', time: '12:00', weekday: 5 }
+  assert.strictEqual(prevSlot(weekly, D(2026, 12, 8, 9)).getTime(), D(2026, 12, 4, 12))
+  assert.strictEqual(nextSlot(weekly, D(2026, 12, 8, 9)).getTime(), D(2026, 12, 11, 12))
+  assert.strictEqual(prevSlot(weekly, D(2026, 12, 11, 12)).getTime(), D(2026, 12, 11, 12))
+  assert.strictEqual(prevSlot({ schedule: 'off' }, D(2026, 12, 8)), null)
 })
 
-test('sao lưu: hằng tháng tính theo lịch, 31/1 sang cuối tháng 2', () => {
-  const { nextDueAt, isOverdue } = require('../src/user-backup')
-  const last = new Date(2026, 0, 31, 9, 0).toISOString()
-  assert.strictEqual(new Date(nextDueAt('monthly', last)).getDate(), 28)
-  assert.strictEqual(new Date(nextDueAt('monthly', last)).getMonth(), 1)
-  const mid = new Date(2026, 4, 15, 9, 0).toISOString()
-  assert.strictEqual(isDue({ schedule: 'monthly', lastOkAt: mid, now: new Date(2026, 5, 10).getTime() }), false)
-  assert.strictEqual(isDue({ schedule: 'monthly', lastOkAt: mid, now: new Date(2026, 5, 15, 9, 0).getTime() }), true)
-  // Quá hạn: qua hạn thêm 7 ngày (lịch tháng) mà chưa có bản nào.
-  assert.strictEqual(isOverdue({ schedule: 'monthly', lastOkAt: mid, now: new Date(2026, 5, 20).getTime() }), false)
-  assert.strictEqual(isOverdue({ schedule: 'monthly', lastOkAt: mid, now: new Date(2026, 5, 23).getTime() }), true)
-  assert.strictEqual(isOverdue({ schedule: 'off', lastOkAt: null, now: Date.now() }), false)
+test('lịch: hằng tháng mùng 1 / 10 / 15 / cuối tháng + giờ', () => {
+  const m = (monthDay) => ({ schedule: 'monthly', time: '08:00', monthDay })
+  assert.strictEqual(nextSlot(m(1), D(2026, 12, 8)).getTime(), D(2027, 1, 1, 8))
+  assert.strictEqual(prevSlot(m(10), D(2026, 12, 8)).getTime(), D(2026, 11, 10, 8))
+  assert.strictEqual(nextSlot(m(15), D(2026, 12, 8)).getTime(), D(2026, 12, 15, 8))
+  assert.strictEqual(nextSlot(m('last'), D(2027, 2, 3)).getTime(), D(2027, 2, 28, 8))
+  assert.strictEqual(prevSlot(m('last'), D(2027, 3, 5)).getTime(), D(2027, 2, 28, 8))
+  assert.strictEqual(nextSlot(m('last'), D(2026, 12, 31, 9)).getTime(), D(2027, 1, 31, 8))
 })
 
-test('sao lưu: đổi nơi lưu / lịch ghi lịch sử ai đổi, bản cũ ở nơi cũ để nguyên', async () => {
+test('lịch: lỡ giờ thì làm bù khi mở app; mốc trước lúc đặt lịch / đã thử thì không chạy', () => {
+  const s = { schedule: 'daily', time: '17:00', scheduleSince: iso(2026, 12, 1) }
+  assert.strictEqual(dueSlot({ ...s, lastOkAt: iso(2026, 12, 6, 17) }, D(2026, 12, 8, 9)), iso(2026, 12, 7, 17))
+  assert.strictEqual(dueSlot({ ...s, lastOkAt: iso(2026, 12, 7, 17, 1) }, D(2026, 12, 8, 9)), null)
+  assert.strictEqual(dueSlot({ ...s, scheduleSince: iso(2026, 12, 8, 8) }, D(2026, 12, 8, 9)), null)
+  assert.strictEqual(dueSlot({ ...s, slotTried: iso(2026, 12, 7, 17) }, D(2026, 12, 8, 9)), null)
+  assert.strictEqual(isOverdue({ ...s, lastOkAt: iso(2026, 12, 6, 17) }, D(2026, 12, 8, 9)), false)
+  assert.strictEqual(isOverdue({ ...s, lastOkAt: iso(2026, 12, 5, 17) }, D(2026, 12, 8, 9)), true)
+})
+
+function make({ fail = () => false, retryMs = 20, clock } = {}) {
   const data = tmp()
-  const usb1 = tmp()
-  const usb2 = tmp()
+  const usb = tmp()
+  const notes = []
   const ub = createUserBackup({
     stateFile: path.join(data, 'backup.json'),
     dataDir: data,
+    retryMs,
+    now: clock || (() => Date.now()),
+    notify: (title, body) => notes.push(title + ': ' + body),
     snapshot: async (out) => {
+      if (fail()) throw new Error('Ổ đĩa đầy, không chụp được dữ liệu')
       fs.writeFileSync(out, 'zip')
       return { files: 1, missing: 0, bytes: 3 }
     },
     log: {},
   })
-  ub.configure({ dir: usb1, schedule: 'monthly' }, 'Huy')
+  return { ub, usb, data, notes }
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+
+test('lỗi: báo lỗi, thử lại đúng 1 lần, lỗi tiếp thì dừng (nhật ký có 2 dòng lỗi)', async () => {
+  const { ub, usb, notes } = make({ fail: () => true })
+  ub.configure({ dir: usb })
+  await assert.rejects(() => ub.run(), /Ổ đĩa đầy/)
+  assert.ok(ub.status().retryAt)
+  await wait(80)
+  await ub.whenIdle()
+  await wait(80)
+  const s = ub.status()
+  assert.deepStrictEqual(s.log.map((l) => [l.ok, l.reason]), [[false, 'retry'], [false, 'manual']])
+  assert.strictEqual(s.retryAt, null)
+  assert.strictEqual(notes.length, 2)
+  assert.match(notes[1], /đã dừng/)
+})
+
+test('lỗi rồi thử lại thành công: một dòng lỗi, một dòng xong', async () => {
+  let n = 0
+  const { ub, usb } = make({ fail: () => n++ === 0 })
+  ub.configure({ dir: usb })
+  await assert.rejects(() => ub.run())
+  await wait(80)
+  await ub.whenIdle()
+  assert.deepStrictEqual(ub.status().log.map((l) => [l.ok, l.reason]), [[true, 'retry'], [false, 'manual']])
+})
+
+test('tự sao lưu theo lịch: chạy một lần cho mỗi mốc, USB chưa cắm cũng tính là lỗi', async () => {
+  let now = D(2026, 12, 8, 9)
+  const { ub, usb } = make({ clock: () => now })
+  ub.configure({ dir: usb, schedule: 'daily', time: '10:00' }, 'Huy')
+  assert.strictEqual(ub.tick(() => true), null)
+  now = D(2026, 12, 8, 10, 1)
+  await ub.tick(() => true)
+  assert.strictEqual(ub.status().log[0].ok, true)
+  assert.strictEqual(ub.tick(() => true), null)
+  fs.rmSync(usb, { recursive: true })
+  now = D(2026, 12, 9, 10, 1)
+  await ub.tick(() => true)
+  assert.match(ub.status().log[0].error, /Không thấy nơi sao lưu/)
+  assert.strictEqual(ub.tick(() => true), null)
+})
+
+test('đổi nơi lưu / lịch: ghi lịch sử ai đổi, bản cũ ở nơi cũ để nguyên', async () => {
+  const { ub, usb } = make()
+  const usb2 = tmp()
+  ub.configure({ dir: usb, schedule: 'monthly', monthDay: 'last', time: '17:00' }, 'Huy')
   await ub.run()
   ub.configure({ dir: usb2 }, 'Lan')
   ub.configure({ dir: usb2 }, 'Lan')
   const s = ub.status()
-  assert.strictEqual(s.changedBy, 'Lan')
-  assert.deepStrictEqual(s.history.map((h) => [h.kind, h.by, h.to]), [['dir', 'Lan', usb2], ['dir', 'Huy', usb1], ['schedule', 'Huy', 'monthly']])
-  assert.strictEqual(s.history[0].from, usb1)
-  assert.strictEqual(fs.readdirSync(path.join(usb1, SUBDIR)).length, 1)
+  assert.deepStrictEqual(s.history.map((h) => [h.kind, h.by]), [['dir', 'Lan'], ['dir', 'Huy'], ['schedule', 'Huy']])
+  assert.strictEqual(s.history[0].from, usb)
+  assert.deepStrictEqual(s.history[2].to, { schedule: 'monthly', time: '17:00', weekday: 5, monthDay: 'last' })
+  assert.strictEqual(fs.readdirSync(path.join(usb, SUBDIR)).length, 1)
   assert.ok(s.nextAt)
+  assert.throws(() => ub.configure({ monthDay: 20 }), /Ngày trong tháng/)
+  assert.throws(() => ub.configure({ time: '25:00' }), /Giờ/)
+})
+
+test('giao diện: không gửi được thư mục; kiểm lịch và yêu cầu lưu lên cloud', () => {
+  assert.deepStrictEqual(checkBackupConfig({ schedule: 'monthly', monthDay: 'last', time: '08:30', keep: 5 }), { schedule: 'monthly', monthDay: 'last', time: '08:30', keep: 5 })
+  assert.deepStrictEqual(checkBackupConfig({ dir: '/etc' }), {})
+  assert.throws(() => checkBackupConfig({ schedule: 'hourly' }), /Lịch/)
+  assert.throws(() => checkBackupConfig({ weekday: 7 }), /Thứ/)
+  assert.throws(() => checkBackupConfig({ monthDay: 20 }), /Ngày/)
+  assert.deepStrictEqual(checkCloudRequest({ provider: 'google_drive', contactName: ' Lan ', contact: '0901 234 567' }), { provider: 'google_drive', contactName: 'Lan', contact: '0901 234 567', note: '' })
+  assert.throws(() => checkCloudRequest({ provider: 'x', contactName: 'Lan', contact: '0901234567' }), /dịch vụ/)
+  assert.throws(() => checkCloudRequest({ provider: 'onedrive', contactName: 'Lan', contact: 'abc' }), /điện thoại/)
+  assert.ok(isGoogleDrivePath('G:\\My Drive'))
 })

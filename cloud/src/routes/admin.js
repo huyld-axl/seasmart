@@ -49,7 +49,7 @@ const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('vi-VN', { timeZone: 
 const fmtTime = (d) => (d ? new Date(d).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short', timeStyle: 'short' }) : '')
 const html = (reply, body, code = 200) => reply.code(code).type('text/html; charset=utf-8').send(body)
 
-const TABS = [['', 'Khách hàng'], ['/accounts', 'Tài khoản'], ['/leads', 'Khách liên hệ'], ['/bug-reports', 'Báo lỗi'], ['/audit-log', 'Nhật ký']]
+const TABS = [['', 'Khách hàng'], ['/accounts', 'Tài khoản'], ['/leads', 'Khách liên hệ'], ['/support-requests', 'Yêu cầu hỗ trợ'], ['/bug-reports', 'Báo lỗi'], ['/audit-log', 'Nhật ký']]
 function page(admin, tab, title, content) {
   const tabs = TABS.map(([p, label]) => `<a href="${A}${p}"${p === tab ? ' class="on" aria-current="page"' : ''}>${label}</a>`).join('')
     + `<a href="${config.internalBase}/design-system/" target="_blank" rel="noopener">Design system ↗</a>`
@@ -416,6 +416,15 @@ ${lock ? '<label>Lý do *<textarea name="reason" maxlength="500" required></text
     const membership = await offices.membership(id)
     await accounts.audit(request.admin.id, lock ? 'account_lock' : 'account_unlock', request.ip, membership?.office_id || null, pool, lock ? `${account.email} · ${reason}` : account.email)
     return reply.redirect(backTo(request.body?.back, `${A}/accounts`))
+  })
+
+  // ---- Yêu cầu hỗ trợ gửi từ app (routes/support.js) ----
+  fastify.get(`${A}/support-requests`, { preHandler: guard }, async (request, reply) => {
+    const { KINDS, PROVIDERS } = require('./support')
+    const { rows } = await pool.query('SELECT r.created_at, o.name AS office, r.kind, r.provider, r.contact_name, r.contact, r.note, r.app_version FROM support_request r JOIN office o ON o.id = r.office_id ORDER BY r.created_at DESC, r.id DESC LIMIT 200')
+    const body = rows.map((r) => `<tr><td>${e(fmtTime(r.created_at))}</td><td>${e(r.office)}</td><td>${e(KINDS[r.kind] || r.kind)}</td><td>${e(PROVIDERS[r.provider] || '—')}</td><td>${e(r.contact_name)}</td><td class="mono">${e(r.contact)}</td><td>${e(r.note || '—')}</td><td>${e(r.app_version || '—')}</td></tr>`).join('')
+    return html(reply, page(request.admin, '/support-requests', 'Yêu cầu hỗ trợ', `<div class="scroll"><table><tr><th>Lúc</th><th>Văn phòng</th><th>Loại</th><th>Dịch vụ</th><th>Người liên hệ</th><th>Liên hệ</th><th>Ghi chú</th><th>Bản app</th></tr>
+${body || '<tr><td colspan="8" class="muted">Chưa có yêu cầu nào.</td></tr>'}</table></div><p class="muted small" style="margin:0">200 yêu cầu gần nhất, gửi từ app máy tính của văn phòng. Có yêu cầu mới thì thư báo về email quản trị.</p>`))
   })
 
   // ---- Khách để lại thông tin ở trang giới thiệu (routes/public.js) ----

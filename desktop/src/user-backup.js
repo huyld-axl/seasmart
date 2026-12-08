@@ -1,24 +1,27 @@
 // Sao lưu dữ liệu của máy chính do văn phòng tự đặt (thay quyết định Q15 cũ "không có sao lưu cho người dùng", 2026-12-08).
-// Quản trị chọn nơi lưu (thư mục bất kỳ, USB, ổ cứng rời, hoặc thư mục Google Drive trên máy nếu đã cài Google Drive cho máy tính),
-// bấm "Sao lưu ngay" hoặc bật tự sao lưu hằng ngày / hằng tuần. Mỗi lần là một tệp .zip của backup.js (DB + thư mục hồ sơ + kho
-// nội bộ, kiểm toàn vẹn rồi mới đặt tên thật) trong thư mục con "Catoro - Sao lưu"; giữ N bản mới nhất, bản cũ hơn tự xoá.
-// Khôi phục: hỗ trợ Catoro chạy lệnh --restore trên máy mới (main.js), như trước.
-// Cấu hình và kết quả lần chạy ở <userData>/backup.json (theo máy, không nằm trong dữ liệu văn phòng).
+// Quản trị chọn nơi lưu (thư mục bất kỳ, USB, ổ cứng rời), bấm "Sao lưu ngay" hoặc đặt lịch tự sao lưu:
+//   hằng ngày lúc HH:MM · hằng tuần thứ … lúc HH:MM · hằng tháng mùng 1 / mùng 10 / ngày 15 / cuối tháng lúc HH:MM.
+// Lỡ giờ (máy tắt, app đóng) thì làm bù ngay khi app mở lại. Lỗi: báo lỗi, thử lại đúng một lần sau 5 phút; lỗi tiếp thì dừng,
+// chờ lịch kế tiếp hoặc người dùng bấm "Sao lưu ngay" (nhật ký có hai dòng lỗi).
+// Lưu lên Google Drive / cloud: không tự làm, văn phòng gửi yêu cầu cho hỗ trợ Catoro (main.js, cloud/src/routes/support.js).
+// Mỗi lần là một tệp .zip của backup.js (DB + thư mục hồ sơ + kho nội bộ, kiểm toàn vẹn rồi mới đặt tên thật) trong thư mục
+// con "Catoro - Sao lưu"; giữ N bản mới nhất, bản cũ hơn tự xoá. Khôi phục: hỗ trợ Catoro chạy lệnh --restore (main.js).
+// Cấu hình, lịch sử đổi cài đặt và nhật ký ở <userData>/backup.json (theo máy, không nằm trong dữ liệu văn phòng).
 const fs = require('fs')
-const os = require('os')
 const path = require('path')
 
 const SUBDIR = 'Catoro - Sao lưu'
 const FILE_RE = /^catoro-sao-luu-\d{4}-\d{2}-\d{2}-\d{4}(-\d+)?\.zip$/
-const DAY = 24 * 3600 * 1000
-// Hằng tháng tính theo lịch (cùng ngày tháng sau), các lịch khác tính theo khoảng cách.
-const SCHEDULES = { off: 0, daily: DAY, weekly: 7 * DAY, monthly: 30 * DAY }
-const HISTORY_MAX = 20
-// Lịch hằng ngày chạy lại khi lần thành công gần nhất đã quá (khoảng cách − 1 giờ): mở máy giờ khác nhau vẫn đủ mỗi ngày một bản.
-const SLACK = 3600 * 1000
+const SCHEDULES = ['off', 'daily', 'weekly', 'monthly']
+const MONTH_DAYS = [1, 10, 15, 'last']
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/
+const DEFAULTS = { time: '12:00', weekday: 5, monthDay: 1 }
+const RETRY_MS = 5 * 60 * 1000
 const KEEP_DEFAULT = 10
 const KEEP_MIN = 1
 const KEEP_MAX = 100
+const HISTORY_MAX = 20
+const LOG_MAX = 50
 
 const pad = (n) => String(n).padStart(2, '0')
 // Tên tệp theo giờ máy: catoro-sao-luu-2026-12-08-0930.zip (trùng phút thì thêm -2, -3…).
@@ -42,65 +45,95 @@ function filesToPrune(names, keep) {
   return ours.slice(0, Math.max(0, ours.length - keep))
 }
 
-// Đến hạn tự sao lưu chưa.
-// Lần tới đến hạn (ms), tính từ lần thành công gần nhất.
-function nextDueAt(schedule, lastOkAt) {
-  const last = new Date(lastOkAt)
-  if (schedule === 'monthly') {
-    const next = new Date(last)
-    next.setMonth(next.getMonth() + 1)
-    // 31/1 + 1 tháng: JS nhảy sang đầu tháng 3, lùi về cuối tháng 2.
-    if (next.getDate() !== last.getDate()) next.setDate(0)
-    return next.getTime()
-  }
-  return last.getTime() + SCHEDULES[schedule]
+// ---- Lịch (giờ của máy) ----
+const lastDayOf = (y, m) => new Date(y, m + 1, 0).getDate()
+const at = (y, m, d, time) => {
+  const [h, min] = time.split(':').map(Number)
+  return new Date(y, m, d, h, min, 0, 0)
+}
+const monthSlot = (y, m, plan) => {
+  const first = new Date(y, m, 1)
+  const day = plan.monthDay === 'last' ? lastDayOf(first.getFullYear(), first.getMonth()) : plan.monthDay
+  return at(first.getFullYear(), first.getMonth(), day, plan.time)
 }
 
-function isDue({ schedule, lastOkAt, now }) {
-  if (!SCHEDULES[schedule]) return false
-  if (!lastOkAt) return true
-  return now >= nextDueAt(schedule, lastOkAt) - SLACK
+// Mốc theo lịch gần nhất đã qua (≤ now), hoặc null khi tắt lịch.
+function prevSlot(plan, now) {
+  const n = new Date(now)
+  if (plan.schedule === 'daily') {
+    const t = at(n.getFullYear(), n.getMonth(), n.getDate(), plan.time)
+    if (t > n) t.setDate(t.getDate() - 1)
+    return t
+  }
+  if (plan.schedule === 'weekly') {
+    const back = (n.getDay() - plan.weekday + 7) % 7
+    const t = at(n.getFullYear(), n.getMonth(), n.getDate() - back, plan.time)
+    if (t > n) t.setDate(t.getDate() - 7)
+    return t
+  }
+  if (plan.schedule === 'monthly') {
+    const t = monthSlot(n.getFullYear(), n.getMonth(), plan)
+    return t > n ? monthSlot(n.getFullYear(), n.getMonth() - 1, plan) : t
+  }
+  return null
 }
 
-// Quá hạn lâu (đã qua thêm một kỳ nữa mà chưa có bản nào thành công): giao diện báo đỏ.
-function isOverdue({ schedule, lastOkAt, since, now }) {
-  if (!SCHEDULES[schedule]) return false
-  if (!lastOkAt) return Boolean(since) && now - new Date(since).getTime() > Math.min(SCHEDULES[schedule], 2 * DAY)
-  return now > nextDueAt(schedule, lastOkAt) + Math.min(SCHEDULES[schedule], 7 * DAY)
+// Mốc kế tiếp (> now).
+function nextSlot(plan, now) {
+  const n = new Date(now)
+  if (plan.schedule === 'daily') {
+    const t = at(n.getFullYear(), n.getMonth(), n.getDate(), plan.time)
+    if (t <= n) t.setDate(t.getDate() + 1)
+    return t
+  }
+  if (plan.schedule === 'weekly') {
+    const ahead = (plan.weekday - n.getDay() + 7) % 7
+    const t = at(n.getFullYear(), n.getMonth(), n.getDate() + ahead, plan.time)
+    if (t <= n) t.setDate(t.getDate() + 7)
+    return t
+  }
+  if (plan.schedule === 'monthly') {
+    const t = monthSlot(n.getFullYear(), n.getMonth(), plan)
+    return t <= n ? monthSlot(n.getFullYear(), n.getMonth() + 1, plan) : t
+  }
+  return null
 }
 
-// Thư mục "Drive của tôi" của Google Drive cho máy tính, nếu máy đã cài và đăng nhập. Không gọi mạng, chỉ xem ổ đĩa.
-function findGoogleDrive({ platform = process.platform, home = os.homedir(), exists = fs.existsSync, readdir = (d) => fs.readdirSync(d) } = {}) {
-  const names = ['My Drive', 'Drive của tôi']
-  const p = platform === 'win32' ? path.win32 : path.posix
-  const found = []
-  const tryDir = (dir) => {
-    for (const n of names) if (exists(p.join(dir, n))) found.push(p.join(dir, n))
-  }
-  if (platform === 'win32') {
-    for (const letter of 'DEFGHIJKLMNOPQRSTUVWXYZ') tryDir(`${letter}:\\`)
-  } else if (platform === 'darwin') {
-    const cloud = p.join(home, 'Library', 'CloudStorage')
-    try {
-      for (const d of readdir(cloud)) if (d.startsWith('GoogleDrive-')) tryDir(p.join(cloud, d))
-    } catch {
-      // chưa có CloudStorage: máy chưa cài Google Drive
-    }
-  }
-  // Bản cũ "Sao lưu và đồng bộ hoá" (Windows / macOS) và app bên thứ ba trên Ubuntu (Insync…) để thư mục trong thư mục nhà.
-  const legacy = p.join(home, 'Google Drive')
-  if (exists(legacy)) {
-    const inner = names.map((n) => p.join(legacy, n)).find((p) => exists(p))
-    found.push(inner || legacy)
-  }
-  return [...new Set(found)]
+const planOf = (s) => ({
+  schedule: SCHEDULES.includes(s.schedule) ? s.schedule : 'off',
+  time: TIME_RE.test(s.time || '') ? s.time : DEFAULTS.time,
+  weekday: Number.isInteger(s.weekday) && s.weekday >= 0 && s.weekday <= 6 ? s.weekday : DEFAULTS.weekday,
+  monthDay: MONTH_DAYS.includes(s.monthDay) ? s.monthDay : DEFAULTS.monthDay,
+})
+
+// Mốc lịch cần chạy lúc này (ISO), hoặc null. Mốc đã qua trước khi đặt lịch thì không chạy bù; mốc đã thử (dù lỗi) thì không
+// chạy lại ở đây (lần thử lại duy nhất do bộ hẹn giờ sau lỗi lo).
+function dueSlot(s, now) {
+  const slot = prevSlot(planOf(s), now)
+  if (!slot) return null
+  const iso = slot.toISOString()
+  if (s.scheduleSince && slot < new Date(s.scheduleSince)) return null
+  if (s.lastOkAt && new Date(s.lastOkAt) >= slot) return null
+  if (s.slotTried === iso) return null
+  return iso
+}
+
+// Lỡ hai mốc liên tiếp mà chưa có bản nào thành công: giao diện báo đỏ.
+function isOverdue(s, now) {
+  const plan = planOf(s)
+  const slot = prevSlot(plan, now)
+  if (!slot) return false
+  const before = prevSlot(plan, slot.getTime() - 1000)
+  const since = s.lastOkAt || s.scheduleSince
+  return Boolean(since) && new Date(since) < before
 }
 
 const isGoogleDrivePath = (dir) => /(^|[\\/])(My Drive|Drive của tôi|Google Drive)([\\/]|$)/.test(dir) || /GoogleDrive-/.test(dir)
 
-function createUserBackup({ stateFile, dataDir, snapshot, notify = () => {}, log = console }) {
+function createUserBackup({ stateFile, dataDir, snapshot, notify = () => {}, log = console, retryMs = RETRY_MS, now = () => Date.now() }) {
   let running = null
-  let lastWait = null
+  let retryTimer = null
+  let retryAt = null
 
   function read() {
     try {
@@ -121,7 +154,7 @@ function createUserBackup({ stateFile, dataDir, snapshot, notify = () => {}, log
     }
   }
 
-  // Nơi lưu nằm cùng ổ với dữ liệu của app: ổ hỏng là mất cả hai. Google Drive thì không tính (tệp được tải lên mạng).
+  // Nơi lưu nằm cùng ổ với dữ liệu của app: ổ hỏng là mất cả hai. Thư mục Google Drive thì không tính (tệp được tải lên mạng).
   function sameDisk(dir) {
     try {
       return !isGoogleDrivePath(dir) && fs.statSync(dir).dev === fs.statSync(dataDir).dev
@@ -130,41 +163,28 @@ function createUserBackup({ stateFile, dataDir, snapshot, notify = () => {}, log
     }
   }
 
-  function listBackups(dir) {
-    const target = path.join(dir, SUBDIR)
-    try {
-      return oldestFirst(fs.readdirSync(target)).reverse().slice(0, 5).map((n) => {
-        const st = fs.statSync(path.join(target, n))
-        return { name: n, bytes: st.size, at: st.mtime.toISOString() }
-      })
-    } catch {
-      return []
-    }
-  }
-
   function status() {
     const s = read()
     const dir = s.dir || null
     const ok = reachable(dir)
+    const plan = planOf(s)
+    const next = plan.schedule === 'off' ? null : nextSlot(plan, now())
     return {
       dir,
       folder: dir ? path.join(dir, SUBDIR) : null,
       reachable: ok,
       sameDisk: ok && sameDisk(dir),
-      googleDrive: dir ? isGoogleDrivePath(dir) : false,
-      schedule: SCHEDULES[s.schedule] !== undefined ? s.schedule : 'off',
-      nextAt: SCHEDULES[s.schedule] && s.lastOkAt ? new Date(nextDueAt(s.schedule, s.lastOkAt)).toISOString() : null,
-      overdue: isOverdue({ schedule: s.schedule, lastOkAt: s.lastOkAt, since: s.scheduleSince, now: Date.now() }),
-      changedAt: s.changedAt || null,
-      changedBy: s.changedBy || null,
-      history: s.history || [],
+      ...plan,
       keep: s.keep || KEEP_DEFAULT,
+      nextAt: next ? next.toISOString() : null,
+      overdue: isOverdue(s, now()),
       last: s.last || null,
       lastOkAt: s.lastOkAt || null,
       running: Boolean(running),
-      waitingForDir: Boolean(lastWait),
-      recent: ok ? listBackups(dir) : [],
-      googleDriveDirs: findGoogleDrive(),
+      retryAt,
+      history: s.history || [],
+      log: (s.log || []).slice(0, 10),
+      cloudRequestAt: s.cloudRequestAt || null,
     }
   }
 
@@ -187,9 +207,9 @@ function createUserBackup({ stateFile, dataDir, snapshot, notify = () => {}, log
 
   // by: tên người đổi (Quản trị viên đang đăng nhập). Mỗi lần đổi nơi lưu / lịch ghi vào lịch sử (tối đa 20 dòng).
   // Đổi nơi lưu: bản sao lưu cũ để nguyên ở nơi cũ (không chuyển, không xoá); bản mới ghi vào nơi mới.
-  function configure({ dir, schedule, keep }, by = null) {
+  function configure({ dir, schedule, time, weekday, monthDay, keep }, by = null) {
     const next = { ...read() }
-    const now = new Date().toISOString()
+    const stamp = new Date(now()).toISOString()
     const changes = []
     if (dir !== undefined) {
       checkDir(dir)
@@ -199,23 +219,39 @@ function createUserBackup({ stateFile, dataDir, snapshot, notify = () => {}, log
         next.dir = resolved
       }
     }
+    const before = planOf(next)
     if (schedule !== undefined) {
-      if (SCHEDULES[schedule] === undefined) throw new Error('Lịch sao lưu không hợp lệ')
+      if (!SCHEDULES.includes(schedule)) throw new Error('Lịch sao lưu không hợp lệ')
       if (schedule !== 'off' && !next.dir) throw new Error('Chọn nơi sao lưu trước')
-      if (schedule !== (next.schedule || 'off')) {
-        changes.push({ kind: 'schedule', from: next.schedule || 'off', to: schedule })
-        next.schedule = schedule
-        next.scheduleSince = now
-      }
+      next.schedule = schedule
+    }
+    if (time !== undefined) {
+      if (!TIME_RE.test(String(time))) throw new Error('Giờ sao lưu không hợp lệ')
+      next.time = time
+    }
+    if (weekday !== undefined) {
+      if (!Number.isInteger(weekday) || weekday < 0 || weekday > 6) throw new Error('Thứ trong tuần không hợp lệ')
+      next.weekday = weekday
+    }
+    if (monthDay !== undefined) {
+      if (!MONTH_DAYS.includes(monthDay)) throw new Error('Ngày trong tháng không hợp lệ')
+      next.monthDay = monthDay
+    }
+    const after = planOf(next)
+    if (JSON.stringify(before) !== JSON.stringify(after)) {
+      changes.push({ kind: 'schedule', from: before, to: after })
+      // Lịch mới tính từ bây giờ: mốc đã qua trước lúc đổi không chạy bù.
+      next.scheduleSince = stamp
+      delete next.slotTried
     }
     if (keep !== undefined) {
       if (!Number.isInteger(keep) || keep < KEEP_MIN || keep > KEEP_MAX) throw new Error(`Số bản giữ lại từ ${KEEP_MIN} đến ${KEEP_MAX}`)
       next.keep = keep
     }
     if (changes.length) {
-      next.changedAt = now
+      next.changedAt = stamp
       next.changedBy = by
-      next.history = [...changes.map((c) => ({ ...c, at: now, by })), ...(next.history || [])].slice(0, HISTORY_MAX)
+      next.history = [...changes.map((c) => ({ ...c, at: stamp, by })), ...(next.history || [])].slice(0, HISTORY_MAX)
     }
     write(next)
     return status()
@@ -223,12 +259,12 @@ function createUserBackup({ stateFile, dataDir, snapshot, notify = () => {}, log
 
   async function doRun(reason) {
     const s = read()
-    if (!s.dir) throw new Error('Chưa chọn nơi sao lưu')
-    if (!reachable(s.dir)) throw new Error('Không thấy nơi sao lưu. Cắm USB / ổ cứng rời rồi thử lại.')
-    const target = path.join(s.dir, SUBDIR)
-    const started = new Date()
+    const started = new Date(now())
     let result
     try {
+      if (!s.dir) throw new Error('Chưa chọn nơi sao lưu')
+      if (!reachable(s.dir)) throw new Error('Không thấy nơi sao lưu. Cắm USB / ổ cứng rời rồi thử lại.')
+      const target = path.join(s.dir, SUBDIR)
       fs.mkdirSync(target, { recursive: true })
       const name = backupFileName(started, (n) => fs.existsSync(path.join(target, n)))
       const r = await snapshot(path.join(target, name))
@@ -241,24 +277,49 @@ function createUserBackup({ stateFile, dataDir, snapshot, notify = () => {}, log
           log.warn?.(`Không xoá được bản sao lưu cũ ${old}: ${error.message}`)
         }
       }
-      result = { at: started.toISOString(), ok: true, reason, file: name, bytes: r.bytes, files: r.files, missing: r.missing, ms: Date.now() - started.getTime() }
+      result = { at: started.toISOString(), ok: true, reason, file: name, bytes: r.bytes, files: r.files, missing: r.missing, ms: now() - started.getTime() }
     } catch (error) {
       result = { at: started.toISOString(), ok: false, reason, error: error.message }
     }
-    const next = { ...read(), last: result }
+    const next = { ...read() }
+    next.log = [result, ...(next.log || [])].slice(0, LOG_MAX)
+    next.last = result
     if (result.ok) next.lastOkAt = result.at
     write(next)
-    if (!result.ok) {
-      log.error?.(`Sao lưu (${reason}) lỗi: ${result.error}`)
-      if (reason === 'auto') notify('Catoro chưa sao lưu được', result.error)
-      throw new Error(result.error)
+    if (result.ok) {
+      log.log?.(`Sao lưu (${reason}): ${result.file}, ${result.bytes} byte`)
+      return result
     }
-    log.log?.(`Sao lưu (${reason}): ${result.file}, ${result.bytes} byte`)
-    return result
+    log.error?.(`Sao lưu (${reason}) lỗi: ${result.error}`)
+    if (reason === 'retry') {
+      notify('Catoro đã dừng sao lưu', `Thử lại vẫn lỗi: ${result.error}. Kiểm nơi sao lưu rồi bấm "Sao lưu ngay".`)
+    } else {
+      scheduleRetry()
+      notify('Catoro chưa sao lưu được', `${result.error}. Tự thử lại sau ${Math.round(retryMs / 60000)} phút.`)
+    }
+    throw new Error(result.error)
+  }
+
+  // Thử lại đúng một lần. Lần thử lại lỗi thì dừng (không hẹn thêm).
+  function scheduleRetry() {
+    clearTimeout(retryTimer)
+    retryAt = new Date(now() + retryMs).toISOString()
+    retryTimer = setTimeout(() => {
+      retryTimer = null
+      retryAt = null
+      if (!running) run('retry').catch(() => {})
+    }, retryMs)
+    retryTimer.unref?.()
   }
 
   function run(reason = 'manual') {
-    if (running) throw new Error('Đang sao lưu, chờ xong lần này')
+    if (running) return Promise.reject(new Error('Đang sao lưu, chờ xong lần này'))
+    // Bấm sao lưu tay khi đang chờ thử lại: bỏ lần thử lại đang hẹn, tính như lần đầu.
+    if (reason !== 'retry' && retryTimer) {
+      clearTimeout(retryTimer)
+      retryTimer = null
+      retryAt = null
+    }
     running = doRun(reason).finally(() => {
       running = null
     })
@@ -268,26 +329,30 @@ function createUserBackup({ stateFile, dataDir, snapshot, notify = () => {}, log
   // Chờ lần sao lưu đang chạy (nếu có) xong, trước khi dừng cơ sở dữ liệu để cập nhật.
   const whenIdle = () => (running ? running.catch(() => {}) : Promise.resolve())
 
-  // Kiểm lịch: mở app 3 phút sau và mỗi 30 phút. canRun(): máy chính đang chạy cơ sở dữ liệu.
+  // Kiểm lịch mỗi phút. canRun(): máy chính đang chạy cơ sở dữ liệu.
   function tick(canRun) {
+    if (running || retryTimer || !canRun()) return null
     const s = read()
-    if (running || !canRun() || !isDue({ schedule: s.schedule, lastOkAt: s.lastOkAt, now: Date.now() })) return
-    if (!reachable(s.dir)) {
-      lastWait = new Date().toISOString()
-      return
-    }
-    lastWait = null
-    run('auto').catch(() => {})
+    const slot = dueSlot(s, now())
+    if (!slot) return null
+    write({ ...s, slotTried: slot })
+    return run('auto').catch(() => {})
   }
 
   function startScheduler(canRun) {
-    const first = setTimeout(() => tick(canRun), 3 * 60 * 1000)
-    const every = setInterval(() => tick(canRun), 30 * 60 * 1000)
-    first.unref?.()
+    const every = setInterval(() => tick(canRun), 60 * 1000)
     every.unref?.()
   }
 
-  return { status, configure, run, whenIdle, tick, startScheduler, checkDir }
+  // Đã gửi yêu cầu lưu lên Google Drive / cloud cho hỗ trợ Catoro (hiện trên thẻ, ghi vào lịch sử).
+  function markCloudRequest(by) {
+    const s = read()
+    const stamp = new Date(now()).toISOString()
+    write({ ...s, cloudRequestAt: stamp, history: [{ kind: 'cloud_request', at: stamp, by }, ...(s.history || [])].slice(0, HISTORY_MAX) })
+    return status()
+  }
+
+  return { status, configure, run, whenIdle, tick, startScheduler, checkDir, markCloudRequest }
 }
 
-module.exports = { createUserBackup, backupFileName, filesToPrune, isDue, isOverdue, nextDueAt, findGoogleDrive, isGoogleDrivePath, SUBDIR, SCHEDULES }
+module.exports = { createUserBackup, backupFileName, filesToPrune, prevSlot, nextSlot, dueSlot, isOverdue, isGoogleDrivePath, planOf, SUBDIR, SCHEDULES, MONTH_DAYS }

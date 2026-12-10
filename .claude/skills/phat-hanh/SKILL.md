@@ -108,8 +108,8 @@ vòng mới từ bước 1 với **số kế tiếp**, vì số này đã vào c
 Trong `desktop/`, biến đích đặt ngay trên dòng lệnh (không có thì script chỉ ghi ra máy, không đẩy gì):
 
 ```bash
-CATORO_RELEASE_TARGET=mcah-release@mcah.axalize.vn:/srv/mcah/releases,mcah-release@catoro.vn:/srv/mcah/releases npm run release -- --channel beta
-CATORO_RELEASE_TARGET=mcah-release@mcah.axalize.vn:/srv/mcah/releases,mcah-release@catoro.vn:/srv/mcah/releases npm run release -- --promote <phiên bản>
+CATORO_RELEASE_TARGET=mcah-release@mcah.axalize.vn:/srv/mcah/releases,catoro-release@catoro.vn:/srv/catoro/releases npm run release -- --channel beta
+CATORO_RELEASE_TARGET=mcah-release@mcah.axalize.vn:/srv/mcah/releases,catoro-release@catoro.vn:/srv/catoro/releases npm run release -- --promote <phiên bản>
 ```
 
 Script phát hành tự chặn khi thiếu bộ cài, các bản khác commit / khác phiên bản, chưa quét bí mật, thiếu ghi chú, khoá

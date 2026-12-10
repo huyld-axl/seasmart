@@ -5,7 +5,7 @@
 // Chặn (không phát gì) khi: thiếu .deb, .exe hoặc một trong hai .dmg, các bản khác phiên bản / commit, có thay đổi chưa commit, chưa quét bí mật,
 // thiếu release-notes/<phiên bản>.md, khoá riêng không khớp khoá công khai trong repo.
 // Thư mục kênh có thêm releases.json: các bản còn giữ (KEEP bản gần nhất), trang tải hiện ở mục "Bản cũ hơn".
-// CATORO_RELEASE_TARGET: đích rsync, vd. mcah-release@catoro.vn:/srv/mcah/releases; nhiều đích cách nhau bằng dấu phẩy
+// CATORO_RELEASE_TARGET: đích rsync, vd. catoro-release@catoro.vn:/srv/catoro/releases; nhiều đích cách nhau bằng dấu phẩy
 // latest.json mang `endpoints` (desktop/endpoints.json): đổi tên miền thì sửa tệp đó và phát bản mới, app tự học (3.9).
 const fs = require('fs')
 const path = require('path')

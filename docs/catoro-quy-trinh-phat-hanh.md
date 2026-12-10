@@ -8,7 +8,7 @@ Theo `docs/catoro-ke-hoach-desktop-gd6.md`. Người phát hành làm theo đún
 |---|---|---|
 | Khoá riêng ký bản phát hành | Máy phát hành (máy dev của chủ dự án): `desktop/.release/release-key.pem` | **Không commit, không gửi qua chat / email.** Cất thêm một bản sao ngoài máy (USB, két). Mất khoá này: app đã cài không nhận bản cập nhật mới, khách phải cài lại tay |
 | Khoá công khai | `desktop/build/release-public-key.pem` (trong repo) | Mọi máy build dùng; không bí mật |
-| Đích đẩy bộ cài | `CATORO_RELEASE_TARGET=mcah-release@mcah.axalize.vn:/srv/mcah/releases,mcah-release@catoro.vn:/srv/mcah/releases` (nhiều đích cách nhau bằng dấu phẩy, đẩy lần lượt; server cũ giữ cho app đã cài tự cập nhật, catoro.vn cho trang tải mới. Tên cũ `MCAH_RELEASE_TARGET` vẫn nhận, có dòng nhắc) | Server làm theo `docs/catoro-huong-dan-server-may-chu-dich-vu.md`, mục "Chỗ phát bộ cài" |
+| Đích đẩy bộ cài | `CATORO_RELEASE_TARGET=mcah-release@mcah.axalize.vn:/srv/mcah/releases,catoro-release@catoro.vn:/srv/catoro/releases` (nhiều đích cách nhau bằng dấu phẩy, đẩy lần lượt; server cũ giữ cho app đã cài tự cập nhật, catoro.vn cho trang tải mới. Tên cũ `MCAH_RELEASE_TARGET` vẫn nhận, có dòng nhắc) | Server làm theo `docs/catoro-huong-dan-server-may-chu-dich-vu.md`, mục "Chỗ phát bộ cài" |
 
 Lần đầu trên máy phát hành mới (chưa từng có khoá): `node desktop/scripts/release-key.js --init`, commit `desktop/build/release-public-key.pem`. Không chạy lại khi đã có khoá.
 

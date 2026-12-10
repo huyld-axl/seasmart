@@ -108,8 +108,8 @@ vòng mới từ bước 1 với **số kế tiếp**, vì số này đã vào c
 Trong `desktop/`, biến đích đặt ngay trên dòng lệnh (không có thì script chỉ ghi ra máy, không đẩy gì):
 
 ```bash
-CATORO_RELEASE_TARGET=mcah-release@mcah.axalize.vn:/srv/mcah/releases npm run release -- --channel beta
-CATORO_RELEASE_TARGET=mcah-release@mcah.axalize.vn:/srv/mcah/releases npm run release -- --promote <phiên bản>
+CATORO_RELEASE_TARGET=mcah-release@mcah.axalize.vn:/srv/mcah/releases,catoro-release@catoro.vn:/srv/catoro/releases npm run release -- --channel beta
+CATORO_RELEASE_TARGET=mcah-release@mcah.axalize.vn:/srv/mcah/releases,catoro-release@catoro.vn:/srv/catoro/releases npm run release -- --promote <phiên bản>
 ```
 
 Script phát hành tự chặn khi thiếu bộ cài, các bản khác commit / khác phiên bản, chưa quét bí mật, thiếu ghi chú, khoá
@@ -120,12 +120,13 @@ không khớp. Bị chặn thì dừng và báo nguyên văn lý do; không dùn
 ```bash
 for c in "" beta/; do curl -s "https://mcah.axalize.vn/download/files/${c}latest.json" | node -p "JSON.parse(require('fs').readFileSync(0)).version"; done
 curl -s https://mcah.axalize.vn/download/files/releases.json | node -p "JSON.parse(require('fs').readFileSync(0)).releases.map(r => r.version).join(', ')"
+for c in "" beta/; do curl -s "https://catoro.vn/download/files/${c}latest.json" | node -p "JSON.parse(require('fs').readFileSync(0)).version"; done
 ```
 
 Hai kênh phải ra đúng số mới. Kiểm thêm từng bộ cài trong `latest.json` trả 200 (`curl -sI`).
 
 Báo cáo ngắn cho người dùng:
-- Phiên bản, link PR, link lượt CI, https://mcah.axalize.vn/download.
+- Phiên bản, link PR, link lượt CI, https://catoro.vn/download (và https://mcah.axalize.vn/download, nơi app đã cài tự cập nhật).
 - Ghi chú phát hành đã viết (dán nguyên).
 - Tệp để ngoài commit (bước 4), nếu có.
 - Chưa kiểm: chưa ai cài thử tay trên Windows / Mac (bản Mac ký ad-hoc, xem `docs/catoro-testcase-desktop-macos.md`).

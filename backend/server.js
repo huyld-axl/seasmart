@@ -5,9 +5,9 @@ const plugins = require('./src/plugins')
 const v1Routes = require('./src/routes/v1')
 const { startJobs } = require('./src/jobs')
 const { documentService } = require('./src/services/document.service')
+const { serverOptions } = require('./src/utils/server_options')
 
-// App máy tính: không ghi log từng request (đường dẫn có thể chứa tên, số giấy tờ trong ô tìm kiếm).
-const fastify = Fastify({ logger: config.desktop ? { level: 'warn' } : true })
+const fastify = Fastify(serverOptions(config))
 
 const { errorHandler } = require('./src/utils/error_handler')
 fastify.setErrorHandler(errorHandler)

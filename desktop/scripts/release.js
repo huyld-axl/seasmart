@@ -5,7 +5,7 @@
 // Chặn (không phát gì) khi: thiếu .deb, .exe hoặc một trong hai .dmg, các bản khác phiên bản / commit, có thay đổi chưa commit, chưa quét bí mật,
 // thiếu release-notes/<phiên bản>.md, khoá riêng không khớp khoá công khai trong repo.
 // Thư mục kênh có thêm releases.json: các bản còn giữ (KEEP bản gần nhất), trang tải hiện ở mục "Bản cũ hơn".
-// CATORO_RELEASE_TARGET: đích rsync, vd. mcah-release@mcah.axalize.vn:/srv/mcah/releases
+// CATORO_RELEASE_TARGET: đích rsync, vd. mcah-release@catoro.vn:/srv/mcah/releases; nhiều đích cách nhau bằng dấu phẩy
 // latest.json mang `endpoints` (desktop/endpoints.json): đổi tên miền thì sửa tệp đó và phát bản mới, app tự học (3.9).
 const fs = require('fs')
 const path = require('path')
@@ -123,9 +123,17 @@ function writeReleases(dir, current) {
   fs.writeFileSync(file, JSON.stringify({ channel: current.channel, releases }, null, 2))
 }
 
+// CATORO_RELEASE_TARGET có thể ghi nhiều đích cách nhau bằng dấu phẩy hoặc khoảng trắng (vd. server cũ và server mới
+// cùng phát trong lúc chuyển tên miền): đẩy lần lượt từng đích, đích nào lỗi thì dừng.
+const releaseTargets = (value) => String(value || '').split(/[\s,]+/).filter(Boolean)
+
 function upload(dir, channel) {
-  const target = productEnv('RELEASE_TARGET')
-  if (!target) return console.log(`Chưa đặt CATORO_RELEASE_TARGET: bản phát nằm ở ${dir}, chưa đẩy lên server.`)
+  const targets = releaseTargets(productEnv('RELEASE_TARGET'))
+  if (!targets.length) return console.log(`Chưa đặt CATORO_RELEASE_TARGET: bản phát nằm ở ${dir}, chưa đẩy lên server.`)
+  for (const target of targets) uploadTo(dir, channel, target)
+}
+
+function uploadTo(dir, channel, target) {
   const dest = `${target.replace(/\/+$/, '')}/${channel === 'beta' ? 'beta/' : ''}`
   // Bộ cài trước, latest.json + releases.json sau cùng: app / trang tải không bao giờ thấy tệp trỏ bộ cài chưa lên xong.
   // --delete-after: bộ cài đã bị prune ở máy phát hành thì xoá cả trên server (trước đây server giữ mọi bản, đầy ổ).
@@ -179,4 +187,4 @@ if (require.main === module) {
   })
 }
 
-module.exports = { plan, sign, writeReleases }
+module.exports = { plan, sign, writeReleases, releaseTargets }

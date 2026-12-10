@@ -175,4 +175,4 @@ Làm một lần trên server:
 
 Kiểm: `curl -I https://mcah.axalize.vn/download/files/latest.json` trả 404 khi chưa phát bản nào, 200 sau lần phát đầu.
 
-Trên máy phát hành, đặt đích đẩy: `export CATORO_RELEASE_TARGET=mcah-release@mcah.axalize.vn:/srv/mcah/releases` (tên cũ `MCAH_RELEASE_TARGET` vẫn chạy).
+Trên máy phát hành, đặt đích đẩy: `export CATORO_RELEASE_TARGET=mcah-release@mcah.axalize.vn:/srv/mcah/releases,mcah-release@catoro.vn:/srv/mcah/releases` (nhiều server thì cách nhau bằng dấu phẩy; server catoro.vn làm đúng các bước trên với tên miền catoro.vn. Tên cũ `MCAH_RELEASE_TARGET` vẫn chạy).

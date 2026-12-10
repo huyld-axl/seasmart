@@ -127,6 +127,14 @@ function writeReleases(dir, current) {
 // cùng phát trong lúc chuyển tên miền): đẩy lần lượt từng đích, đích nào lỗi thì dừng.
 const releaseTargets = (value) => String(value || '').split(/[\s,]+/).filter(Boolean)
 
+// Chép bộ cài beta sang kênh ổn định, giữ nguyên mtime. rsync so kích thước + mtime: hai kênh lệch mtime thì
+// mỗi lần đẩy rsync ghi lại tệp của kênh lệch, nên server không gộp được hai bản giống hệt thành một tệp.
+function copyKeepTime(src, dst) {
+  fs.copyFileSync(src, dst)
+  const { atime, mtime } = fs.statSync(src)
+  fs.utimesSync(dst, atime, mtime)
+}
+
 function upload(dir, channel) {
   const targets = releaseTargets(productEnv('RELEASE_TARGET'))
   if (!targets.length) return console.log(`Chưa đặt CATORO_RELEASE_TARGET: bản phát nằm ở ${dir}, chưa đẩy lên server.`)
@@ -138,7 +146,10 @@ function uploadTo(dir, channel, target) {
   // Bộ cài trước, latest.json + releases.json sau cùng: app / trang tải không bao giờ thấy tệp trỏ bộ cài chưa lên xong.
   // --delete-after: bộ cài đã bị prune ở máy phát hành thì xoá cả trên server (trước đây server giữ mọi bản, đầy ổ).
   // Chỉ xoá .deb/.exe/.dmg (R = được xoá); mọi thứ khác (thư mục beta/, tệp lạ) được bảo vệ (P).
-  execFileSync('rsync', ['-av', '--delete-after', '--filter', 'R *.deb', '--filter', 'R *.exe', '--filter', 'R *.dmg', '--filter', 'P *', '--exclude', 'latest.json', '--exclude', 'releases.json', `${dir}/`, dest], { stdio: 'inherit' })
+  // Kênh ổn định: bộ cài đã có trong beta/ trên server (cùng kích thước, mtime, nhờ copyKeepTime khi promote) thì
+  // rsync tạo hardlink tới đó thay vì đẩy lại khoảng 1 GB và chiếm thêm chừng ấy ổ (đường dẫn tính từ thư mục đích).
+  const linkBeta = channel === 'beta' ? [] : ['--link-dest=beta']
+  execFileSync('rsync', ['-av', ...linkBeta, '--delete-after', '--filter', 'R *.deb', '--filter', 'R *.exe', '--filter', 'R *.dmg', '--filter', 'P *', '--exclude', 'latest.json', '--exclude', 'releases.json', `${dir}/`, dest], { stdio: 'inherit' })
   execFileSync('rsync', ['-av', path.join(dir, 'releases.json'), path.join(dir, 'latest.json'), dest], { stdio: 'inherit' })
   console.log(`Đã đẩy lên ${dest}`)
 }
@@ -163,7 +174,7 @@ function promote(version, key) {
   if (manifest.version !== version) throw new Error(`Bản thử nghiệm đang là ${manifest.version}, không phải ${version}`)
   const dir = path.join(DESKTOP, 'dist/updates/stable')
   fs.mkdirSync(dir, { recursive: true })
-  for (const f of Object.values(manifest.files)) fs.copyFileSync(path.join(beta, f.name), path.join(dir, f.name))
+  for (const f of Object.values(manifest.files)) copyKeepTime(path.join(beta, f.name), path.join(dir, f.name))
   const { signature, ...rest } = manifest
   const promoted = sign({ ...rest, channel: 'stable', released_at: new Date().toISOString() }, key)
   fs.writeFileSync(path.join(dir, 'latest.json'), JSON.stringify(promoted, null, 2))
@@ -187,4 +198,4 @@ if (require.main === module) {
   })
 }
 
-module.exports = { plan, sign, writeReleases, releaseTargets }
+module.exports = { plan, sign, writeReleases, releaseTargets, copyKeepTime }

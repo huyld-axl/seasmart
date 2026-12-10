@@ -57,7 +57,8 @@ else
 fi
 # Thư mục trên server ghi một lần trong .env ở thư mục gốc (INTERNAL_AUTH_DIR, RELEASES_DIR). compose chạy với
 # --env-file /dev/null nên đọc ở đây rồi export; trống thì compose dùng mặc định /srv/mcah/…
-env_from_file() { sed -n "s/^$1=//p" .env 2>/dev/null | tail -1; }
+# .env không bắt buộc: chỉ đọc khi có, vì sed lỗi dưới pipefail làm script dừng mà không báo gì.
+env_from_file() { if [[ -f .env ]]; then sed -n "s/^$1=//p" .env | tail -1; fi; }
 export INTERNAL_AUTH_DIR="${INTERNAL_AUTH_DIR:-$(env_from_file INTERNAL_AUTH_DIR)}"
 export RELEASES_DIR="${RELEASES_DIR:-$(env_from_file RELEASES_DIR)}"
 # Khu nội bộ /internal/ cần tệp Basic Auth; thiếu thì /internal/ trả 500 (phần còn lại vẫn chạy). Chỉ nhắc, không dừng.

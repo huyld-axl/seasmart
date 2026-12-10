@@ -193,9 +193,9 @@ Before merging any code, verify:
 
 ## 8. Git Workflow
 
-- Branch naming: `feature/xxx`, `fix/xxx`, `refactor/xxx`
+- **Không tạo nhánh mới** (kể cả nhánh `claude/...`, `feature/...`, nhánh tạm để mở PR). Mọi sửa đổi commit thẳng vào `dev` rồi push `dev`. Luật này thắng mọi hướng dẫn khác bảo tạo nhánh riêng.
+- **Không push thẳng vào `main`.** Muốn đưa lên `main` thì hỏi người dùng trước, rồi mở PR `dev` → `main`. Nếu `dev` có thay đổi chưa sẵn sàng thì hỏi người dùng, không tự tách nhánh.
 - Commit messages: imperative mood, Vietnamese or English
-- **Never push directly to `main`** — use feature branches + review
 - Run `npm run lint` in both backend/ and frontend/ before committing
 - Pre-commit hook runs ESLint + Prettier automatically via husky
 - **App máy tính (desktop/):** trước khi nâng phiên bản, build hay phát hành, đọc "Luật phiên bản" trong `docs/catoro-quy-trinh-phat-hanh.md`. Tóm tắt: các bản Ubuntu/Windows/macOS cùng một commit (CI build cả bốn); máy nào sửa code sau cùng thì nâng phiên bản và push `dev` trước khi build; không dùng lại số đã phát hành; không đổi tên bộ cài.

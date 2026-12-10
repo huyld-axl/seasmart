@@ -55,12 +55,14 @@ if [[ -f cloud/.env ]]; then
 else
   echo 'No cloud/.env: skipping the desktop service (cloud). See docs/catoro-huong-dan-server-may-chu-dich-vu.md.' >&2
 fi
+# Thư mục trên server ghi một lần trong .env ở thư mục gốc (INTERNAL_AUTH_DIR, RELEASES_DIR). compose chạy với
+# --env-file /dev/null nên đọc ở đây rồi export; trống thì compose dùng mặc định /srv/mcah/…
+# .env không bắt buộc: chỉ đọc khi có, vì sed lỗi dưới pipefail làm script dừng mà không báo gì.
+env_from_file() { if [[ -f .env ]]; then sed -n "s/^$1=//p" .env | tail -1; fi; }
+export INTERNAL_AUTH_DIR="${INTERNAL_AUTH_DIR:-$(env_from_file INTERNAL_AUTH_DIR)}"
+export RELEASES_DIR="${RELEASES_DIR:-$(env_from_file RELEASES_DIR)}"
 # Khu nội bộ /internal/ cần tệp Basic Auth; thiếu thì /internal/ trả 500 (phần còn lại vẫn chạy). Chỉ nhắc, không dừng.
-# .env cạnh compose.yaml không bắt buộc: chỉ đọc khi có, vì sed lỗi dưới pipefail làm script dừng mà không báo gì.
-internal_auth="${INTERNAL_AUTH_DIR:-}"
-if [[ -z "$internal_auth" && -f .env ]]; then
-  internal_auth="$(sed -n 's/^INTERNAL_AUTH_DIR=//p' .env | tail -1)"
-fi
+internal_auth="$INTERNAL_AUTH_DIR"
 if [[ ! -f "${internal_auth:-/srv/mcah/internal-auth}/htpasswd" ]]; then
   echo "No ${internal_auth:-/srv/mcah/internal-auth}/htpasswd: /internal/ will return 500. See docs/catoro-huong-dan-server-may-chu-dich-vu.md." >&2
 fi

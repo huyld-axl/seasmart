@@ -3,7 +3,7 @@ const assert = require('node:assert')
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
-const { plan } = require('../scripts/release')
+const { plan, releaseTargets } = require('../scripts/release')
 
 // Thư mục giả: desktop/ (package.json, dist/installer, release-notes) + backend/migrations.
 function setup(opts = {}) {
@@ -96,6 +96,13 @@ test('releases.json: liệt kê các bản còn giữ, mới nhất trước, g�
   writeReleases(dir, { version: '0.9.15', channel: 'beta', released_at: '2026-11-28T00:00:00.000Z' })
   assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'releases.json'), 'utf8')).releases[1].released_at, oldDate)
   fs.rmSync(dir, { recursive: true })
+})
+
+test('CATORO_RELEASE_TARGET nhận nhiều đích (dấu phẩy hoặc khoảng trắng)', () => {
+  assert.deepStrictEqual(releaseTargets('a@x.vn:/srv/r, b@y.vn:/srv/r'), ['a@x.vn:/srv/r', 'b@y.vn:/srv/r'])
+  assert.deepStrictEqual(releaseTargets('a@x.vn:/srv/r'), ['a@x.vn:/srv/r'])
+  assert.deepStrictEqual(releaseTargets(''), [])
+  assert.deepStrictEqual(releaseTargets(undefined), [])
 })
 
 test('promote: bản sang kênh ổn định giữ nguyên mtime của bản beta (rsync mới gộp được hai kênh trên server)', () => {

@@ -3,7 +3,7 @@
   "short_name": "Catoro",
   "description": "Quản lý thuyền viên, tàu, hợp đồng và thanh toán cho môi giới.",
   "lang": "vi",
-  "start_url": "/",
+  "start_url": "/app",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",

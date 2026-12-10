@@ -121,6 +121,15 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      {/* Trên server, "/" là trang giới thiệu (nginx). Lối vào app khi tải lại trang: /app, như "/" bên trong app. */}
+      <Route
+        path="/app"
+        element={
+          <ProtectedRoute allowNoRole>
+            <HomeRedirect />
+          </ProtectedRoute>
+        }
+      />
       <Route
         path="/no-role"
         element={

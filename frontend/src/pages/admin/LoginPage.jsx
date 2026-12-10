@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Form, Input, Button } from 'antd'
 import { CheckCircleOutlined } from '@ant-design/icons'
 import useAuthStore from '../../stores/authStore'
@@ -25,7 +25,7 @@ function WebLoginPage() {
   const showDemoLogin = demoHosts.some((h) => (h.startsWith('.') ? window.location.hostname.endsWith(h) : window.location.hostname === h)) && demoEmail && demoPassword
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const { login } = useAuthStore()
+  const { login, token, user } = useAuthStore()
   const navigate = useNavigate()
   const passwordSet = useLocation().state?.passwordSet
 
@@ -46,6 +46,9 @@ function WebLoginPage() {
       setLoading(false)
     }
   }
+
+  // Đã đăng nhập mà mở /login (nút Đăng nhập ở trang giới thiệu, bookmark): vào thẳng app.
+  if (token && user) return <Navigate to="/" replace />
 
   return (
     <main className="login">

@@ -103,6 +103,8 @@ export CORS_ORIGINS="${CORS_ORIGINS:-http://localhost:${WEB_PORT:-8080},http://1
 # BuildKit secret changes alone do not invalidate its cache. Re-run the frontend
 # compile on each deployment without exposing env values or hashing credentials.
 export FRONTEND_BUILD_ID="$(date +%s)-$$"
+# Commit đang deploy, ghi vào /version.json để kiểm server đã chạy đúng bản (skill phát hành đọc).
+export FRONTEND_COMMIT="$(git -C "$PROJECT_DIR" rev-parse HEAD 2>/dev/null || echo unknown)"
 
 build_images() {
   if [[ "${BUILD_NETWORK:-default}" == host ]]; then
@@ -112,6 +114,7 @@ build_images() {
     docker buildx build --load --network host --allow network.host \
       --secret id=frontend_env,src=frontend/.env \
       --build-arg FRONTEND_BUILD_ID \
+      --build-arg FRONTEND_COMMIT \
       --build-arg "FRONTEND_API_URL=${FRONTEND_API_URL:-/api/v1}" \
       -t seasmart-frontend:local frontend
     if [[ ${#cloud_services[@]} -gt 0 ]]; then

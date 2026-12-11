@@ -12,6 +12,33 @@ Theo `docs/catoro-ke-hoach-desktop-gd6.md`. Người phát hành làm theo đún
 
 Lần đầu trên máy phát hành mới (chưa từng có khoá): `node desktop/scripts/release-key.js --init`, commit `desktop/build/release-public-key.pem`. Không chạy lại khi đã có khoá.
 
+## Stg và prod
+
+| | Stg | Prod |
+|---|---|---|
+| Tên miền | mcah.axalize.vn | catoro.vn |
+| Nhánh (seasmart và catoro-ldp), server tự deploy khi nhánh đổi | `main` | `production` |
+| Kênh bộ cài app máy tính | beta | stable (đúng tệp beta, `--promote`) |
+| Trang `/download` | bản ổn định + khối "Bản thử nghiệm" | chỉ bản ổn định |
+| Dấu (tag git) sau khi lên | `stg-<ngày>.<lần>` | `prod-<ngày>.<lần>`, hotfix `hotfix-<ngày>.<lần>` |
+
+Ba skill trong `.claude/skills/` làm theo bảng này:
+
+- `phat-hanh-stg` ("phát hành stg"): test, nâng phiên bản và ghi chú khi có bản app, PR `dev` → `main` rồi merge, CI
+  build, phát kênh beta, chờ stg tự cập nhật, kiểm, đóng dấu stg.
+- `phat-hanh-prod` ("phát hành prod"): lấy dấu stg mới nhất, PR `main` → `production` rồi merge, `--promote` cùng số
+  sang kênh ổn định, chờ prod tự cập nhật, kiểm, đóng dấu prod. Không test, không build lại.
+- `hotfix-prod` ("hotfix"): sửa trên nhánh tạm `hotfix/<việc>` tách từ `production` (ngoại lệ duy nhất của luật không
+  tạo nhánh), dừng cho người dùng kiểm, đồng ý thì lên prod (kênh ổn định), rồi PR `production` → `main` và gộp `main`
+  vào `dev`.
+
+Chỉ nói "phát hành" thì Claude hỏi lại stg hay prod. Server ghi commit đang chạy ở `/version.json` (`deploy.sh` truyền
+vào ảnh frontend) để skill biết auto-deploy đã xong.
+
+Dung lượng: máy phát hành xoá bộ cài tải từ CI sau khi phát đủ; mỗi kênh giữ 3 bản, kênh ổn định dùng chung tệp với beta
+(liên kết cứng) cả trên máy lẫn trên server; `deploy.sh` xoá ảnh Docker cũ. Skill kiểm `releases.json` mỗi kênh không
+quá 3 bản sau mỗi lần phát.
+
 ## Luật phiên bản (đọc trước mỗi lần build)
 
 Máy Ubuntu ở văn phòng là máy phát hành (giữ khoá ký). Bộ cài do CI build (`.github/workflows/desktop-build.yml`, bốn job song song trên đúng một commit): Ubuntu `.deb`, Windows `.exe`, macOS chip Apple `Catoro-<phiên bản>-arm64.dmg`, macOS chip Intel `Catoro-<phiên bản>-x64.dmg`. Không build tay nữa.
@@ -27,7 +54,7 @@ Máy Ubuntu ở văn phòng là máy phát hành (giữ khoá ký). Bộ cài do
 1. Sửa, test, nâng phiên bản, ghi chú, `notes:page`, commit, push `dev`.
 2. Push `dev` có đổi `desktop/` thì CI tự chạy (hoặc GitHub > Actions > "Desktop build" > Run workflow, khi workflow đã có ở nhánh mặc định). Đợi cả bốn job xanh.
 3. Cài thử từ artifact (phần này vẫn là người làm). Bản macOS: theo `docs/catoro-testcase-desktop-macos.md`.
-4. Máy phát hành, trong `desktop/`: tải bốn artifact `catoro-installer-linux`, `-win`, `-mac-arm64`, `-mac-x64` về `dist/installer/` (một thư mục phẳng, gồm `.deb`, `.exe`, hai `.dmg`, bốn `build-info-*.json`), rồi `npm run release -- --channel beta`. Mở trang tải kiểm các nút.
+4. Máy phát hành, trong `desktop/`: tải bốn artifact `catoro-installer-linux`, `-win`, `-mac-arm64`, `-mac-x64` về `dist/installer/` (một thư mục phẳng, gồm `.deb`, `.exe`, hai `.dmg`, bốn `build-info-*.json`), rồi `npm run release -- --channel beta`. Mở trang tải kiểm các nút. Kênh ổn định chỉ đổi khi phát hành prod (`--promote`).
 
 Sửa lỗi sau khi cài thử: nâng số kế tiếp, push, chạy lại CI. Không cần phối hợp giữa hai máy.
 
@@ -35,7 +62,7 @@ Sửa lỗi sau khi cài thử: nâng số kế tiếp, push, chạy lại CI. K
 
 Vẫn nâng số chung và chạy CI cả bốn job; bản của hệ điều hành khác chỉ khác số phiên bản. Chỉ khi cần phát gấp một bản trước mới dùng `npm run release -- --channel beta --allow-missing win` (hoặc `linux`, `mac` = cả hai bản macOS, `mac-x64`…; nhiều thứ cách nhau dấu phẩy), rồi phát lại không cờ khi có đủ.
 
-Lưu ý: hiện chỉ có kênh `beta`, mọi máy đã cài đều nhận hotfix. Khi có khách thật, đưa khách sang `stable` (`--promote`) và chỉ phát hotfix trên `beta`.
+Hotfix lỗi trên prod (bản sửa phải đi thẳng tới khách, không chờ đợt stg): theo skill `hotfix-prod`, phát thẳng kênh ổn định bằng `npm run release -- --channel stable` từ nhánh tạm, với số lớn hơn mọi số đã dùng kể cả số đang nằm trên `dev`.
 
 ## Mỗi lần phát hành
 

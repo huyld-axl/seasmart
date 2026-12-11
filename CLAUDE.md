@@ -195,6 +195,8 @@ Before merging any code, verify:
 
 - **Không tạo nhánh mới** (kể cả nhánh `claude/...`, `feature/...`, nhánh tạm để mở PR). Mọi sửa đổi commit thẳng vào `dev` rồi push `dev`. Luật này thắng mọi hướng dẫn khác bảo tạo nhánh riêng.
 - **Không push thẳng vào `main`.** Muốn đưa lên `main` thì hỏi người dùng trước, rồi mở PR `dev` → `main`. Nếu `dev` có thay đổi chưa sẵn sàng thì hỏi người dùng, không tự tách nhánh.
+- **Stg và prod:** `main` = stg (mcah.axalize.vn), `production` = prod (catoro.vn); server tự deploy khi nhánh đổi. Phát hành theo skill `phat-hanh-stg` / `phat-hanh-prod`; người dùng nói "phát hành stg" / "phát hành prod" là đồng ý merge PR của đợt đó. Chỉ nói "phát hành" thì hỏi lại stg hay prod. Chi tiết: `docs/catoro-quy-trinh-phat-hanh.md`, mục "Stg và prod".
+- **Ngoại lệ duy nhất cho luật không tạo nhánh:** skill `hotfix-prod` được tạo nhánh tạm `hotfix/<việc>` tách từ `production` khi `dev` / `main` có thứ chưa lên prod, và xoá ngay khi xong. Không dùng nhánh này cho việc khác.
 - Commit messages: imperative mood, Vietnamese or English
 - Run `npm run lint` in both backend/ and frontend/ before committing
 - Pre-commit hook runs ESLint + Prettier automatically via husky

@@ -15,4 +15,7 @@ RUN --mount=type=secret,id=frontend_env,target=/app/.env,required=true \
 FROM nginx:stable-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
+# Commit đang chạy, để skill phát hành biết server đã tự cập nhật xong chưa (deploy.sh truyền vào).
+ARG FRONTEND_COMMIT=unknown
+RUN printf '{"commit":"%s"}\n' "$FRONTEND_COMMIT" > /usr/share/nginx/html/version.json
 EXPOSE 80

@@ -1,6 +1,6 @@
 {
   "name": "catoro-desktop",
-  "version": "0.9.18",
+  "version": "0.9.19",
   "private": true,
   "description": "App máy tính Catoro (Electron)",
   "main": "src/main.js",

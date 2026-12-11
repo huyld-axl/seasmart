@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dùng dữ liệu cũ trên máy mới</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lexend:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  /* Wireframe "Dùng dữ liệu cũ trên máy mới" (docs/catoro-ke-hoach-du-lieu-cu-may-moi.md). Theme Cảng biển (mặc định của app),
+     token chép từ frontend/src/theme/tokens.js (HARBOR_COLORS). Màn trong app dựng bằng control antd / components/ds sẵn có. */
+  :root {
+    color-scheme: light;
+    --primary: #c4580a;
+    --primary-light: rgba(217, 100, 11, 0.08);
+    --background: #f3f6f9;
+    --surface: #ffffff;
+    --foreground: #14284b;
+    --muted: #4b5e78;
+    --border: #c3cfdc;
+    --border-strong: #a3b3c5;
+    --secondary: #e4ecf4;
+    --success: #007a55;
+    --success-bg: #ecfdf5;
+    --warning: #bb4d00;
+    --warning-bg: #fffbeb;
+    --warning-border: #fee685;
+    --error-strong: #c10007;
+    --error-bg: #fef2f2;
+    --error-border: #ffc9c9;
+    --info: #1d4ed8;
+    --info-bg: #eff6ff;
+    --danger: #c70036;
+    --danger-bg: rgba(255, 32, 86, 0.1);
+    --scrim: rgba(20, 24, 32, 0.38);
+    --sider: #0a2547;
+    --app-font: 'Be Vietnam Pro', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --head-font: 'Lexend', 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 20px;
+    --card-shadow: 0 14px 36px -8px rgb(20 41 74 / 0.08);
+    --elevation-modal: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9eef4; color: var(--foreground); font: 14px/1.5 var(--app-font); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; cursor: default; }
+  .muted { color: var(--muted); }
+  code { overflow-wrap: anywhere; }
+  .doc { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 32px; max-width: 1400px; margin: 0 auto; padding: 32px 16px 80px; }
+  .toc { position: sticky; top: 24px; align-self: start; display: grid; gap: 2px; }
+  .toc__head { margin: 0 0 12px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .toc a { display: flex; gap: 10px; padding: 6px 10px; border-radius: var(--radius-sm); color: var(--foreground); text-decoration: none; font-size: 13px; }
+  .toc a:hover { background: var(--secondary); }
+  .toc a b { width: 30px; flex-shrink: 0; color: var(--muted); font-weight: 500; }
+  .main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; min-width: 0; }
+  .flow > * { min-width: 0; }
+  h1 { margin: 0 0 8px; font: 600 24px/1.3 var(--head-font); }
+  .lead { margin: 0 0 6px; color: var(--muted); max-width: 80ch; }
+  section h2 { display: flex; gap: 10px; align-items: baseline; margin: 0 0 6px; font: 600 18px/1.3 var(--head-font); }
+  section h2 b { color: var(--muted); font-weight: 500; }
+  section h3 { margin: 20px 0 8px; font-size: 15px; }
+  .why { margin: 0 0 16px; color: var(--muted); max-width: 84ch; }
+  .notes { margin: 14px 0 0; padding-left: 20px; max-width: 84ch; }
+  .notes li { margin-bottom: 4px; }
+  .rec { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: var(--success-bg); color: var(--success); font: 600 12px/1.6 var(--app-font); }
+  .three { margin: 12px 0 0; display: grid; gap: 4px; max-width: 84ch; font-size: 13px; }
+  .three b { font-weight: 600; }
+
+  /* Khung cửa sổ app */
+  .win { border: 1px solid var(--border-strong); border-radius: 14px; overflow: hidden; background: var(--background); position: relative; }
+  .titlebar { display: flex; align-items: center; gap: 12px; padding: 6px 12px; background: #2f3237; color: #e8e8ea; font-size: 12px; }
+  .titlebar .dots { margin-left: auto; letter-spacing: 6px; }
+  .stage { min-height: 520px; display: grid; place-items: center; padding: 32px 16px; }
+  .stage.short { min-height: 0; }
+  .card { width: min(560px, 100%); background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--card-shadow); padding: 28px; display: grid; gap: 16px; }
+  .card.wide { width: min(720px, 100%); }
+  .brand { display: flex; align-items: center; gap: 8px; font: 600 15px/1 var(--head-font); }
+  .brand i { width: 22px; height: 22px; border-radius: 6px; background: var(--primary); display: inline-block; }
+  .who { font-size: 12px; color: var(--muted); margin-top: 12px; }
+  .title { margin: 2px 0 0; font: 600 20px/1.35 var(--head-font); }
+  p { margin: 0; }
+  .foot { display: flex; align-items: center; gap: 8px; }
+  .foot .grow { flex: 1; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; border: 1px solid var(--border-strong); background: var(--surface); border-radius: 999px; padding: 6px 16px; font-size: 14px; white-space: nowrap; }
+  .btn.pri { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 500; }
+  .btn.link { border: 0; background: none; color: var(--primary); padding: 6px 4px; min-height: 0; }
+  .btn.dis { opacity: .45; }
+  .btn.danger { border: 0; background: var(--danger-bg); color: var(--danger); }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; }
+  .links span { color: var(--primary); }
+
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .side { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+  .side .lbl { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .side .big { font-weight: 600; font-size: 15px; }
+  .side .meta { font-size: 13px; color: var(--muted); }
+  .side .meta b { color: var(--foreground); font-weight: 500; }
+  .tag { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: var(--secondary); width: fit-content; }
+  .tag.ok { background: var(--success-bg); color: var(--success); }
+  .tag.warn { background: var(--warning-bg); color: var(--warning); }
+  .tag.err { background: var(--error-bg); color: var(--error-strong); }
+
+  .banner { padding: 10px 12px; border-radius: var(--radius-sm); font-size: 13px; display: grid; gap: 4px; }
+  .banner.warn { background: var(--warning-bg); border: 1px solid var(--warning-border); color: var(--warning); }
+  .banner.info { background: var(--info-bg); color: var(--info); }
+  .banner.ok { background: var(--success-bg); color: var(--success); }
+  .banner.err { background: var(--error-bg); border: 1px solid var(--error-border); color: var(--error-strong); }
+  .banner b { font-weight: 600; }
+
+  .choice { display: grid; gap: 10px; }
+  .opt { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+  .opt.on { border-color: var(--primary); background: var(--primary-light); }
+  .opt.off { opacity: .55; }
+  .opt .ico { width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; background: var(--secondary); display: grid; place-items: center; font-size: 17px; }
+  .opt .t { font-weight: 600; }
+  .opt .d { font-size: 13px; color: var(--muted); }
+  .opt .why-not { font-size: 12px; color: var(--warning); margin-top: 4px; }
+
+  .files { display: grid; gap: 8px; }
+  .file { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+  .file.on { border-color: var(--primary); background: var(--primary-light); }
+  .file .ico { width: 32px; height: 32px; border-radius: 8px; background: var(--secondary); display: grid; place-items: center; }
+  .file .n { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file .m { font-size: 12px; color: var(--muted); }
+  .grp { font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 4px; }
+
+  .dl { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 16px; font-size: 14px; }
+  .dl dt { color: var(--muted); }
+  .dl dd { margin: 0; }
+  .checks { display: grid; gap: 6px; font-size: 13px; }
+  .checks div { display: flex; gap: 8px; align-items: flex-start; }
+  .checks .y::before { content: '✓'; color: var(--success); font-weight: 700; }
+  .checks .n::before { content: '✕'; color: var(--error-strong); font-weight: 700; }
+  .checks .w::before { content: '!'; color: var(--warning); font-weight: 700; width: 10px; text-align: center; }
+
+  .steps { display: grid; gap: 10px; }
+  .step { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 14px; }
+  .step .s { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: var(--secondary); color: var(--muted); }
+  .step.done .s { background: var(--success-bg); color: var(--success); }
+  .step.now .s { background: var(--primary); color: #fff; }
+  .step.todo { color: var(--muted); }
+  .progress { height: 6px; border-radius: 3px; background: var(--secondary); overflow: hidden; grid-column: 2 / 4; }
+  .progress i { display: block; height: 100%; width: 58%; background: var(--primary); }
+
+  .scrim { position: absolute; inset: 29px 0 0 0; background: var(--scrim); display: grid; place-items: center; padding: 20px; }
+  .modal { width: min(540px, 100%); background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--elevation-modal); padding: 24px; display: grid; gap: 14px; }
+  .modal h4 { margin: 0; font: 600 17px/1.35 var(--head-font); }
+  .modal ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; }
+  .modal .foot { justify-content: flex-end; }
+  .input { border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 8px 12px; min-height: 40px; background: var(--surface); }
+  .code { font-family: ui-monospace, monospace; font-size: 12px; background: var(--secondary); padding: 6px 10px; border-radius: var(--radius-sm); overflow-wrap: anywhere; }
+
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .mini .stage { min-height: 0; padding: 20px 12px; }
+  .mini .card { padding: 22px; gap: 12px; }
+  .mini .title { font-size: 17px; }
+  .cap { font-size: 13px; font-weight: 600; margin: 0 0 6px; }
+  .cap span { color: var(--muted); font-weight: 500; }
+
+  /* Cài đặt */
+  .shell { display: grid; grid-template-columns: 200px minmax(0, 1fr); min-height: 420px; }
+  .nav { background: var(--sider); color: #dfe7f1; padding: 14px 10px; display: grid; align-content: start; gap: 2px; font-size: 13px; }
+  .nav .logo { font: 600 15px var(--head-font); margin: 0 8px 14px; color: #fff; }
+  .nav .it { padding: 7px 10px; border-radius: var(--radius-sm); }
+  .nav .it.on { background: var(--primary); color: #fff; font-weight: 600; }
+  .page { padding: 20px 24px; display: grid; gap: 16px; align-content: start; min-width: 0; }
+  .page h3 { margin: 0; font: 600 18px var(--head-font); }
+  .panel { background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--card-shadow); overflow: hidden; }
+  .panel .hd { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+  .panel .hd b { font: 600 15px var(--head-font); flex: 1; }
+  .panel .bd { padding: 6px 18px 14px; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .row:last-child { border-bottom: 0; }
+  .row .acts { display: flex; gap: 4px; }
+
+  /* Sơ đồ */
+  .flow { background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--card-shadow); padding: 24px; display: grid; gap: 14px; overflow-x: auto; }
+  .fl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .node { border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 8px 12px; background: var(--surface); font-size: 13px; }
+  .node.q { background: var(--secondary); border-color: var(--secondary); font-weight: 600; }
+  .node.go { border-color: var(--success); background: var(--success-bg); color: var(--success); font-weight: 600; }
+  .node.stop { border-color: var(--warning-border); background: var(--warning-bg); color: var(--warning); font-weight: 600; }
+  .node.act { border-color: var(--primary); color: var(--primary); font-weight: 600; }
+  .arr { color: var(--muted); }
+  .cases .node { display: inline-block; padding: 4px 10px; }
+  .cases { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .cases th, .cases td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .cases th { background: #eaf0f5; color: var(--foreground); font-weight: 600; }
+  .cases td:first-child { font-weight: 600; white-space: nowrap; }
+
+  /* Trang quản trị Axalize (web của máy chủ dịch vụ) */
+  .web { border: 1px solid var(--border-strong); border-radius: 14px; overflow: hidden; background: #eef0f4; }
+  .web .bar { padding: 6px 12px; background: #dfe2e8; font-size: 12px; color: var(--muted); }
+  .web .wrap { padding: 20px; display: grid; gap: 14px; }
+  .web .box { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 16px; display: grid; gap: 10px; }
+  .web .box h5 { margin: 0; font-size: 15px; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tbl th, .tbl td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  .tbl th { color: var(--muted); font-weight: 500; }
+
+  @media (max-width: 639px) { .foot { flex-wrap: wrap; } .dl, .row { grid-template-columns: 1fr; } .file { grid-template-columns: auto minmax(0, 1fr); } .file .tag { grid-column: 2; } .flow { padding: 16px; } }
+  @media (max-width: 900px) { .doc { grid-template-columns: minmax(0, 1fr); } .toc { position: static; } .grid2, .pair { grid-template-columns: 1fr; } .shell { grid-template-columns: 1fr; } .nav { display: none; } }
+</style>
+</head>
+<body>
+<div class="doc">
+  <nav class="toc">
+    <p class="toc__head">Các màn</p>
+    <a href="#w0"><b>W0</b>Sơ đồ luồng</a>
+    <a href="#w1"><b>W1</b>Máy này dùng để làm gì?</a>
+    <a href="#w2"><b>W2</b>Chọn bản sao lưu</a>
+    <a href="#w3"><b>W3</b>Xem trước bản sao lưu</a>
+    <a href="#w4"><b>W4</b>Đang khôi phục</a>
+    <a href="#w5"><b>W5</b>Nối dữ liệu, phương án A</a>
+    <a href="#w5b"><b>W5-*</b>Các ca N2–N6</a>
+    <a href="#w6"><b>W6</b>Nối dữ liệu, phương án B</a>
+    <a href="#w7"><b>W7</b>Xác nhận chuyển máy chính</a>
+    <a href="#w8"><b>W8</b>Bắt đầu lại như máy mới</a>
+    <a href="#w9"><b>W9</b>Cài đặt: dữ liệu đã cất</a>
+    <a href="#w10"><b>W10</b>Máy chính cũ</a>
+    <a href="#w11"><b>W11</b>Trang quản trị Axalize</a>
+  </nav>
+
+  <main class="main">
+    <header>
+      <h1>Dùng dữ liệu cũ trên máy mới</h1>
+      <p class="lead">Máy có dữ liệu Catoro cũ (cài lại app trên máy cũ, hoặc khôi phục bản sao lưu sang máy mới): sau khi đăng nhập, app so dữ liệu với tài khoản rồi đưa đi đúng một đường — nối được, hoặc bắt đầu lại như máy mới (dữ liệu cũ cất sang bên, không xoá).</p>
+      <p class="lead">Kế hoạch: <code>docs/catoro-ke-hoach-du-lieu-cu-may-moi.md</code>. Số liệu, tên văn phòng, email trong các màn là giả. Theme Cảng biển (mặc định). Chỉ có trong app máy tính nên không vẽ khổ điện thoại.</p>
+    </header>
+
+    <!-- W0 -->
+    <section id="w0">
+      <h2><b>W0</b>Sơ đồ luồng</h2>
+      <p class="why">Điểm vào: đăng nhập trên máy có dữ liệu văn phòng (cài lại, khôi phục bằng lệnh, hay khôi phục trong app ở W1–W4). Máy chính so văn phòng trong dữ liệu (D) với văn phòng của tài khoản (T).</p>
+      <div class="flow">
+        <div class="fl">
+          <span class="node">Đăng nhập</span><span class="arr">→</span>
+          <span class="node q">Máy có dữ liệu văn phòng?</span><span class="arr">— không →</span>
+          <span class="node">Màn Lần đầu (W1: thêm "Máy chính mới thay máy cũ" → W2–W4)</span>
+        </div>
+        <div class="fl">
+          <span class="node q" style="visibility:hidden">Máy có dữ liệu văn phòng?</span><span class="arr">— có →</span>
+          <span class="node q">D so với T</span><span class="arr">→</span>
+          <span class="node go">Khớp cả máy: vào app (N0)</span>
+        </div>
+        <table class="cases">
+          <tr><th>Ca</th><th>Khi nào</th><th>Việc chính</th><th>Lối phụ</th></tr>
+          <tr><td>N1</td><td>T = D, văn phòng đang chạy ở máy chính khác, bạn là quản trị</td><td><span class="node act">Chuyển máy chính sang máy này</span> (W7, đăng nhập lại)</td><td>Bắt đầu lại · Dùng bản sao lưu mới hơn</td></tr>
+          <tr><td>N2</td><td>T = D, văn phòng chưa có máy chính, bạn là quản trị</td><td><span class="node act">Dùng máy này làm máy chính</span></td><td>Bắt đầu lại</td></tr>
+          <tr><td>N3</td><td>T = D, bạn là nhân viên</td><td><span class="node stop">Nhờ quản trị chuyển</span></td><td>Bắt đầu lại (rồi ghép làm máy nhân viên) · Tài khoản khác</td></tr>
+          <tr><td>N4</td><td>T ≠ D, T chưa có máy chính, bạn là quản trị T, được phép nhận</td><td><span class="node act">Đưa dữ liệu vào văn phòng T</span> (đăng nhập lại)</td><td>Bắt đầu lại</td></tr>
+          <tr><td>N5</td><td>T ≠ D, T đã có máy chính / chưa được phép nhận</td><td><span class="node stop">Không nối được</span></td><td>Bắt đầu lại · Gửi yêu cầu cho Catoro · Tài khoản khác</td></tr>
+          <tr><td>N6</td><td>Tài khoản chưa thuộc văn phòng nào</td><td><span class="node stop">Gửi yêu cầu cho Catoro</span></td><td>Bắt đầu lại · Tài khoản khác</td></tr>
+          <tr><td>N7</td><td>Văn phòng bị khoá</td><td>Giữ như hiện nay: báo khoá, liên hệ Catoro</td><td>—</td></tr>
+        </table>
+        <div class="fl">
+          <span class="node">Bắt đầu lại (W8)</span><span class="arr">→</span>
+          <span class="node">Cất dữ liệu cũ, máy về trống</span><span class="arr">→</span>
+          <span class="node">Màn Lần đầu bằng vé đang có</span><span class="arr">·</span>
+          <span class="node">Cài đặt → Dữ liệu cũ đã cất (W9)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- W1 -->
+    <section id="w1">
+      <h2><b>W1</b>Màn Lần đầu: máy này dùng để làm gì?</h2>
+      <p class="why">Quản trị đăng nhập trên máy trống, văn phòng đã có máy chính. Hiện nay app vào thẳng màn ghép máy nhân viên; người đang chuyển máy chính không có lối nào. Nhân viên vẫn vào thẳng ghép máy như cũ.</p>
+      <div class="win">
+        <div class="titlebar"><span>Catoro</span><span class="dots">● ● ●</span></div>
+        <div class="stage">
+          <div class="card">
+            <div>
+              <div class="brand"><i></i>Catoro</div>
+              <div class="who">Nguyễn Thu Trang · trang@haiphongcrew.vn · Quản trị</div>
+              <p class="title">Máy này dùng để làm gì?</p>
+            </div>
+            <p class="muted">Văn phòng Hải Phong Crew đang có máy chính là <b style="color:var(--foreground);font-weight:500">KETOAN-PC</b>.</p>
+            <div class="choice">
+              <div class="opt on"><span class="ico">🖥</span><div><div class="t">Máy nhân viên</div><div class="d">Dùng chung dữ liệu với máy chính KETOAN-PC qua mạng văn phòng.</div></div></div>
+              <div class="opt"><span class="ico">⇄</span><div><div class="t">Máy chính mới, thay KETOAN-PC</div><div class="d">Khôi phục từ bản sao lưu của máy chính cũ. Sau đó KETOAN-PC ngừng phục vụ.</div></div></div>
+            </div>
+            <div class="foot"><span class="btn link">Đăng xuất</span><span class="grow"></span><span class="btn pri">Tiếp tục</span></div>
+          </div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li>Hai lựa chọn dạng thẻ (như màn ghép máy hiện có), chọn sẵn "Máy nhân viên" vì đây là ca thường gặp nhất.</li>
+        <li>Văn phòng chưa có máy chính: giữ màn "Cài máy chính cho …" hiện nay, thêm link "Có bản sao lưu từ máy cũ? Khôi phục" dưới nút chính.</li>
+      </ul>
+    </section>
+
+    <!-- W2 -->
+    <section id="w2">
+      <h2><b>W2</b>Chọn bản sao lưu</h2>
+      <p class="why">App tự tìm thư mục "Catoro - Sao lưu" ở USB / ổ rời đang cắm và thư mục Tài liệu, mới nhất lên đầu. Không thấy thì chọn tệp .zip bằng tay.</p>
+      <div class="win">
+        <div class="titlebar"><span>Catoro</span><span class="dots">● ● ●</span></div>
+        <div class="stage">
+          <div class="card">
+            <div>
+              <div class="brand"><i></i>Catoro</div>
+              <p class="title">Chọn bản sao lưu</p>
+            </div>
+            <p class="muted">Cắm USB hoặc ổ cứng có bản sao lưu của máy chính cũ. App tự tìm.</p>
+            <div class="files">
+              <div class="grp">USB KINGSTON (E:)</div>
+              <div class="file on"><span class="ico">🗂</span><div style="min-width:0"><div class="n">Hải Phong Crew · 04/12/2026 17:30</div><div class="m">catoro-sao-luu-2026-12-04-1730.zip · 1,1 GB · mới nhất</div></div><span class="tag ok">Văn phòng của bạn</span></div>
+              <div class="file"><span class="ico">🗂</span><div style="min-width:0"><div class="n">Hải Phong Crew · 27/11/2026 17:30</div><div class="m">catoro-sao-luu-2026-11-27-1730.zip · 1,0 GB</div></div><span class="tag ok">Văn phòng của bạn</span></div>
+              <div class="grp">Tài liệu</div>
+              <div class="file"><span class="ico">🗂</span><div style="min-width:0"><div class="n">Văn phòng Thử nghiệm Ánh Dương Marine Services Co., Ltd · 12/11/2026 09:05</div><div class="m">catoro-sao-luu-2026-11-12-0905.zip · 84 MB</div></div><span class="tag">Văn phòng khác</span></div>
+            </div>
+            <div class="foot"><span class="btn link">Quay lại</span><span class="grow"></span><span class="btn">Chọn tệp khác…</span><span class="btn pri">Tiếp tục</span></div>
+          </div>
+        </div>
+      </div>
+      <h3>Không tìm thấy bản nào</h3>
+      <div class="win mini">
+        <div class="titlebar"><span>Catoro</span><span class="dots">● ● ●</span></div>
+        <div class="stage">
+          <div class="card">
+            <p class="title">Chọn bản sao lưu</p>
+            <div class="banner info">Chưa thấy bản sao lưu nào trên USB hay trong thư mục Tài liệu. Cắm USB rồi bấm Tìm lại, hoặc chọn tệp bằng tay (tệp có dạng catoro-sao-luu-….zip).</div>
+            <div class="foot"><span class="btn link">Quay lại</span><span class="grow"></span><span class="btn">Tìm lại</span><span class="btn pri">Chọn tệp…</span></div>
+          </div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li>Mỗi dòng nói ba thứ để chọn: văn phòng, ngày sao lưu, cỡ. Tên tệp để dòng phụ.</li>
+        <li>Tên văn phòng dài cắt một dòng, rê chuột thấy đủ (Tooltip gốc).</li>
+      </ul>
+    </section>
+
+    <!-- W3 -->
+    <section id="w3">
+      <h2><b>W3</b>Xem trước và kiểm bản sao lưu</h2>
+      <p class="why">Mọi kiểm chạy trước khi đụng vào máy. Không đạt thì nút Khôi phục mờ và dòng kiểm nói cách sửa.</p>
+      <div class="grid2">
+        <div>
+          <p class="cap">Đạt <span>· bản sao lưu từ app cũ hơn</span></p>
+          <div class="win mini">
+            <div class="titlebar"><span>Catoro</span><span class="dots">● ● ●</span></div>
+            <div class="stage">
+              <div class="card">
+                <p class="title">Khôi phục bản sao lưu này?</p>
+                <dl class="dl">
+                  <dt>Văn phòng</dt><dd>Hải Phong Crew</dd>
+                  <dt>Sao lưu lúc</dt><dd>04/12/2026 17:30 (7 ngày trước)</dd>
+                  <dt>Gồm</dt><dd>1.248 thuyền viên · 64 tàu · 3.912 tệp</dd>
+                  <dt>Cỡ</dt><dd>1,1 GB</dd>
+                </dl>
+                <div class="checks">
+                  <div class="y">Tệp đọc được, đúng bản sao lưu Catoro</div>
+                  <div class="y">Đúng văn phòng của tài khoản bạn</div>
+                  <div class="y">Tạo bằng Catoro 0.9.16. Dữ liệu sẽ được nâng lên bản 0.9.18 đang cài</div>
+                  <div class="y">Ổ C: còn 118 GB, cần khoảng 1,4 GB</div>
+                </div>
+                <div class="foot"><span class="btn link">Chọn bản khác</span><span class="grow"></span><span class="btn pri">Khôi phục</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <p class="cap">Không đạt <span>· app đang cài cũ hơn bản sao lưu</span></p>
+          <div class="win mini">
+            <div class="titlebar"><span>Catoro</span><span class="dots">● ● ●</span></div>
+            <div class="stage">
+              <div class="card">
+                <p class="title">Khôi phục bản sao lưu này?</p>
+                <dl class="dl">
+                  <dt>Văn phòng</dt><dd>Hải Phong Crew</dd>
+                  <dt>Sao lưu lúc</dt><dd>10/12/2026 17:30 (hôm qua)</dd>
+                  <dt>Gồm</dt><dd>1.251 thuyền viên · 64 tàu · 3.930 tệp</dd>
+                  <dt>Cỡ</dt><dd>1,1 GB</dd>
+                </dl>
+                <div class="checks">
+                  <div class="y">Tệp đọc được, đúng bản sao lưu Catoro</div>
+                  <div class="y">Đúng văn phòng của tài khoản bạn</div>
+                  <div class="n">Tạo bằng Catoro 0.9.20, máy này đang cài 0.9.18. Cập nhật Catoro (Cài đặt → Cập nhật) rồi khôi phục lại.</div>
+                  <div class="y">Ổ C: còn 118 GB, cần khoảng 1,4 GB</div>
+                </div>
+                <div class="foot"><span class="btn link">Chọn bản khác</span><span class="grow"></span><span class="btn pri dis">Khôi phục</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li>Bản sao lưu của văn phòng khác: dòng kiểm thứ hai đổi thành câu của ca N4 (được nhận) hoặc N5 (không nối được, nút mờ). Báo ngay ở đây, không đợi khôi phục xong mới biết.</li>
+        <li>Tệp hỏng / không phải của Catoro: dòng đầu ✕ "Tệp này không phải bản sao lưu Catoro hoặc đã hỏng (có thể chép chưa xong)".</li>
+        <li>Không có checkbox "tôi đồng ý": bước xác nhận thật là màn Nối dữ liệu sau khi khôi phục.</li>
+      </ul>
+    </section>
+
+    <!-- W4 -->
+    <section id="w4">
+      <h2><b>W4</b>Đang khôi phục</h2>
+      <p class="why">Việc dài (vài phút với 1 GB). Bốn bước có tên, bước chép hồ sơ có số tệp. Không có nút Huỷ khi đang nạp; tắt app giữa chừng thì lần mở sau dọn dở dang, máy về như trước.</p>
+      <div class="grid2">
+        <div>
+          <p class="cap">Đang chạy</p>
+          <div class="win mini">
+            <div class="titlebar"><span>Catoro</span><span class="dots">● ● ●</span></div>
+            <div class="stage">
+              <div class="card">
+                <p class="title">Đang khôi phục Hải Phong Crew</p>
+                <div class="steps">
+                  <div class="step done"><span class="s">✓</span><span>Kiểm tệp sao lưu</span><span class="muted">xong</span></div>
+                  <div class="step done"><span class="s">✓</span><span>Nạp dữ liệu và nâng lên bản 0.9.18</span><span class="muted">xong</span></div>
+                  <div class="step now"><span class="s">3</span><span>Chép hồ sơ</span><span class="muted">2.270 / 3.912 tệp</span><span class="progress"><i></i></span></div>
+                  <div class="step todo"><span class="s">4</span><span>Kiểm lại</span><span></span></div>
+                </div>
+                <p class="muted" style="font-size:13px">Đừng rút USB hay tắt máy. Khoảng 2 phút nữa.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <p class="cap">Lỗi giữa chừng</p>
+          <div class="win mini">
+            <div class="titlebar"><span>Catoro</span><span class="dots">● ● ●</span></div>
+            <div class="stage">
+              <div class="card">
+                <p class="title">Chưa khôi phục được</p>
+                <div class="banner err"><b>Không đọc được USB ở tệp 2.271 / 3.912.</b>USB có thể đã bị rút ra. Máy đã được dọn về như trước khi khôi phục, chưa có gì thay đổi.</div>
+                <div class="foot"><span class="btn link">Gửi báo lỗi</span><span class="grow"></span><span class="btn">Chọn bản khác</span><span class="btn pri">Thử lại</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ul class="notes"><li>Xong: không có màn "Thành công" riêng. App chuyển thẳng sang màn Nối dữ liệu (W5, thường là ca N1) với dòng "Vừa khôi phục từ bản sao lưu ngày 04/12/2026 17:30".</li></ul>
+    </section>
+
+    <!-- W5 -->
+    <section id="w5">
+      <h2><b>W5</b>Nối dữ liệu, phương án A: một việc chính theo tình huống <span class="rec">Khuyên dùng</span></h2>
+      <p class="why">Thay cho lỗi "Tài khoản thuộc văn phòng khác, hoặc máy này không phải máy chính của văn phòng". Đây là ca N1: máy còn dữ liệu của chính văn phòng mình, văn phòng đang chạy ở máy chính khác, người đăng nhập là quản trị.</p>
+      <div class="win">
+        <div class="titlebar"><span>Catoro</span><span class="dots">● ● ●</span></div>
+        <div class="stage">
+          <div class="card wide">
+            <div>
+              <div class="brand"><i></i>Catoro</div>
+              <div class="who">Nguyễn Thu Trang · trang@haiphongcrew.vn</div>
+              <p class="title">Máy này còn dữ liệu của Hải Phong Crew</p>
+            </div>
+            <p>Văn phòng của bạn đang chạy trên máy chính <b>KETOAN-PC</b>. Bạn có thể chuyển máy chính sang máy này để dùng tiếp dữ liệu ở đây.</p>
+            <div class="pair">
+              <div class="side">
+                <span class="lbl">Dữ liệu trên máy này</span>
+                <span class="big">Hải Phong Crew</span>
+                <span class="meta"><b>1.248</b> thuyền viên · <b>64</b> tàu · <b>3.912</b> tệp</span>
+                <span class="meta">Ghi lần cuối <b>04/12/2026 17:31</b></span>
+              </div>
+              <div class="side">
+                <span class="lbl">Máy chính hiện tại</span>
+                <span class="big">KETOAN-PC</span>
+                <span class="meta">Liên lạc lần cuối <b>10 phút trước</b></span>
+                <span class="tag warn">Đang hoạt động</span>
+              </div>
+            </div>
+            <div class="banner warn"><b>KETOAN-PC vẫn đang hoạt động.</b>Dữ liệu nhập ở đó sau 04/12 sẽ không có trên máy này. Nếu KETOAN-PC còn dùng được, hãy bấm "Sao lưu ngay" ở máy đó rồi khôi phục bản mới sang đây.</div>
+            <div class="foot"><span class="btn">Bắt đầu lại như máy mới</span><span class="grow"></span><span class="btn pri">Chuyển máy chính sang máy này</span></div>
+            <div class="links"><span>Dùng bản sao lưu mới hơn</span><span>Đăng nhập tài khoản khác</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="three">
+        <div><b>Việc chính ở đâu:</b> một nút chính góc phải, đúng việc app đoán được từ tình huống. Thẻ hai bên đặt ngày dữ liệu cạnh "liên lạc lần cuối" để người dùng tự thấy có mất phần nào không.</div>
+        <div><b>Đổi gì so với bây giờ:</b> từ một dòng lỗi rồi dừng thành màn có việc làm tiếp; lối thoát "Bắt đầu lại" luôn có.</div>
+        <div><b>Đánh đổi:</b> người dùng không thấy hết mọi khả năng (vd. vì sao không "nhận dữ liệu"); ca hiếm phải đọc câu giải thích. Đổi lại ít bấm nhầm.</div>
+      </div>
+      <ul class="notes">
+        <li>Máy chính hiện tại liên lạc quá 24 giờ trước: không có dải cảnh báo; thẻ phải ghi "Liên lạc lần cuối 3 ngày trước" với nhãn xám "Không hoạt động".</li>
+        <li>Vừa khôi phục: thẻ trái ghi "Bản sao lưu ngày 04/12/2026 17:30" thay cho "Ghi lần cuối".</li>
+      </ul>
+    </section>
+
+    <!-- W5 cases -->
+    <section id="w5b">
+      <h2><b>W5-*</b>Phương án A ở các ca còn lại</h2>
+      <p class="why">Cùng khung với N1: câu tình huống, hai thẻ (rút gọn ở đây), một nút chính, lối phụ. Mỗi ca một ví dụ tĩnh.</p>
+      <div class="grid2">
+        <div>
+          <p class="cap">N2 <span>· văn phòng chưa có máy chính, quản trị</span></p>
+          <div class="win mini"><div class="titlebar"><span>Catoro</span><span class="dots">● ● ●</span></div><div class="stage"><div class="card">
+            <p class="title">Máy này còn dữ liệu của Hải Phong Crew</p>
+            <p>Văn phòng của bạn chưa có máy chính nào. Dùng máy này làm máy chính để làm việc tiếp với dữ liệu ở đây.</p>
+            <div class="side"><span class="lbl">Dữ liệu trên máy này</span><span class="meta"><b>1.248</b> thuyền viên · ghi lần cuối <b>04/12/2026</b></span></div>
+            <div class="foot"><span class="btn">Bắt đầu lại như máy mới</span><span class="grow"></span><span class="btn pri">Dùng máy này làm máy chính</span></div>
+          </div></div></div>
+        </div>
+        <div>
+          <p class="cap">N3 <span>· cùng văn phòng, nhân viên</span></p>
+          <div class="win mini"><div class="titlebar"><span>Catoro</span><span class="dots">● ● ●</span></div><div class="stage"><div class="card">
+            <p class="title">Máy này còn dữ liệu của Hải Phong Crew</p>
+            <p>Chỉ quản trị văn phòng mới chuyển máy chính được. Nhờ <b>Nguyễn Thu Trang</b> đăng nhập trên máy này để chuyển, hoặc bắt đầu lại để dùng máy này làm máy nhân viên.</p>
+            <div class="foot"><span class="btn link">Đăng nhập tài khoản khác</span><span class="grow"></span><span class="btn pri">Bắt đầu lại như máy mới</span></div>
+          </div></div></div>
+        </div>
+        <div>
+          <p class="cap">N4 <span>· văn phòng mới, được phép nhận</span></p>
+          <div class="win mini"><div class="titlebar"><span>Catoro</span><span class="dots">● ● ●</span></div><div class="stage"><div class="card">
+            <p class="title">Đưa dữ liệu cũ vào văn phòng mới?</p>
+            <p>Máy này còn dữ liệu của <b>Hải Phong Crew (bản thử)</b>. Tài khoản của bạn là quản trị <b>Hải Phong Crew</b>, văn phòng này chưa có máy chính.</p>
+            <div class="pair">
+              <div class="side"><span class="lbl">Dữ liệu trên máy</span><span class="big">Hải Phong Crew (bản thử)</span><span class="meta"><b>1.248</b> thuyền viên · <b>04/12</b></span></div>
+              <div class="side"><span class="lbl">Văn phòng của bạn</span><span class="big">Hải Phong Crew</span><span class="meta">Chưa có máy chính</span></div>
+            </div>
+            <div class="foot"><span class="btn">Bắt đầu lại</span><span class="grow"></span><span class="btn pri">Đưa dữ liệu vào Hải Phong Crew</span></div>
+          </div></div></div>
+        </div>
+        <div>
+          <p class="cap">N5 <span>· văn phòng khác đã có máy chính</span></p>
+          <div class="win mini"><div class="titlebar"><span>Catoro</span><span class="dots">● ● ●</span></div><div class="stage"><div class="card">
+            <p class="title">Không nối được dữ liệu trên máy này</p>
+            <p>Máy này còn dữ liệu của <b>Ánh Dương Marine</b>. Tài khoản của bạn thuộc <b>Hải Phong Crew</b>, văn phòng đã có máy chính KETOAN-PC, nên không đưa dữ liệu này vào được.</p>
+            <div class="banner info">Bắt đầu lại để dùng máy này làm máy nhân viên của Hải Phong Crew. Dữ liệu của Ánh Dương Marine được cất sang bên, không bị xoá.</div>
+            <div class="foot"><span class="btn link">Gửi yêu cầu cho Catoro</span><span class="grow"></span><span class="btn">Tài khoản khác</span><span class="btn pri">Bắt đầu lại</span></div>
+          </div></div></div>
+        </div>
+        <div>
+          <p class="cap">N6 <span>· tài khoản chưa thuộc văn phòng nào (ca của Huy hôm 11/12)</span></p>
+          <div class="win mini"><div class="titlebar"><span>Catoro</span><span class="dots">● ● ●</span></div><div class="stage"><div class="card">
+            <p class="title">Tài khoản chưa thuộc văn phòng nào</p>
+            <p>Máy này còn dữ liệu của <b>Hải Phong Crew (bản thử)</b>, 1.248 thuyền viên, ghi lần cuối 28/11/2026. Gửi yêu cầu để Catoro tạo văn phòng cho bạn và nối dữ liệu này vào.</p>
+            <div class="foot"><span class="btn">Bắt đầu lại</span><span class="grow"></span><span class="btn pri">Gửi yêu cầu cho Catoro</span></div>
+            <div class="links"><span>Đăng nhập tài khoản khác</span></div>
+          </div></div></div>
+        </div>
+        <div>
+          <p class="cap">N6 <span>· sau khi gửi yêu cầu</span></p>
+          <div class="win mini"><div class="titlebar"><span>Catoro</span><span class="dots">● ● ●</span></div><div class="stage"><div class="card">
+            <p class="title">Tài khoản chưa thuộc văn phòng nào</p>
+            <div class="banner ok"><b>Đã gửi yêu cầu lúc 16:42.</b>Catoro sẽ gọi cho bạn qua 0901 234 567. Khi văn phòng đã sẵn sàng, mở lại Catoro và đăng nhập.</div>
+            <div class="foot"><span class="btn">Bắt đầu lại</span><span class="grow"></span><span class="btn">Thoát</span></div>
+          </div></div></div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li>"Gửi yêu cầu cho Catoro" mở hộp giống "Sao lưu lên cloud" của thẻ Sao lưu (Người liên hệ, Số điện thoại hoặc email, Ghi chú), thông tin văn phòng trong dữ liệu tự kèm theo.</li>
+        <li>N4 khi chưa được phép nhận (Q-N3): giống N5 nhưng nút chính là "Gửi yêu cầu cho Catoro", câu giải thích "Cần Catoro xác nhận trước khi đưa dữ liệu của văn phòng khác vào văn phòng bạn".</li>
+        <li>Nếu Q-N1 chọn "tự tạo văn phòng trong app": N6 đổi nút chính thành "Tạo văn phòng mới với dữ liệu này" (một ô Tên văn phòng), "Gửi yêu cầu" lùi thành link.</li>
+      </ul>
+    </section>
+
+    <!-- W6 -->
+    <section id="w6">
+      <h2><b>W6</b>Nối dữ liệu, phương án B: bày mọi việc, chọn một</h2>
+      <p class="why">Cùng ca N1. Mọi việc có thể làm đều hiện thành thẻ chọn; việc không làm được thì mờ, ghi lý do.</p>
+      <div class="win">
+        <div class="titlebar"><span>Catoro</span><span class="dots">● ● ●</span></div>
+        <div class="stage">
+          <div class="card wide">
+            <div>
+              <div class="brand"><i></i>Catoro</div>
+              <div class="who">Nguyễn Thu Trang · trang@haiphongcrew.vn</div>
+              <p class="title">Dữ liệu trên máy này chưa nối với tài khoản</p>
+            </div>
+            <div class="pair">
+              <div class="side"><span class="lbl">Dữ liệu trên máy này</span><span class="big">Hải Phong Crew</span><span class="meta"><b>1.248</b> thuyền viên · ghi lần cuối <b>04/12/2026 17:31</b></span></div>
+              <div class="side"><span class="lbl">Tài khoản của bạn</span><span class="big">Hải Phong Crew · Quản trị</span><span class="meta">Máy chính KETOAN-PC · liên lạc <b>10 phút trước</b></span></div>
+            </div>
+            <div class="choice">
+              <div class="opt on"><span class="ico">⇄</span><div><div class="t">Chuyển máy chính sang máy này</div><div class="d">Dùng tiếp dữ liệu trên máy này. KETOAN-PC ngừng phục vụ.</div></div></div>
+              <div class="opt"><span class="ico">🗂</span><div><div class="t">Khôi phục bản sao lưu mới hơn</div><div class="d">Cất dữ liệu đang có, nạp bản sao lưu từ USB.</div></div></div>
+              <div class="opt"><span class="ico">↺</span><div><div class="t">Bắt đầu lại như máy mới</div><div class="d">Cất dữ liệu sang bên, dùng máy này làm máy nhân viên.</div></div></div>
+              <div class="opt off"><span class="ico">＋</span><div><div class="t">Đưa dữ liệu vào văn phòng khác</div><div class="d">Nhận dữ liệu này cho một văn phòng mới.</div><div class="why-not">Không dùng được: dữ liệu đã thuộc đúng văn phòng của bạn.</div></div></div>
+            </div>
+            <div class="foot"><span class="btn link">Đăng nhập tài khoản khác</span><span class="grow"></span><span class="btn pri">Tiếp tục</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="three">
+        <div><b>Việc chính ở đâu:</b> thẻ đầu, chọn sẵn; người dùng phải đọc cả danh sách rồi bấm Tiếp tục.</div>
+        <div><b>Đổi gì so với bây giờ:</b> như A, cộng thêm thấy được mọi khả năng và lý do việc nào bị khoá.</div>
+        <div><b>Đánh đổi:</b> dài hơn, nhiều chữ kỹ thuật hơn; thẻ mờ gây thắc mắc. Cảnh báo "KETOAN-PC đang hoạt động" khó đặt (thuộc riêng thẻ đầu). Hợp người dùng hiểu hệ thống hơn là khách văn phòng.</div>
+      </div>
+    </section>
+
+    <!-- W7 -->
+    <section id="w7">
+      <h2><b>W7</b>Xác nhận chuyển máy chính</h2>
+      <p class="why">Việc không quay lại được bằng một nút, nên có hộp xác nhận và phải đăng nhập lại trên trình duyệt (máy chủ đòi đăng nhập trong 10 phút). Nút chính thường, không đỏ: không xoá dữ liệu nào.</p>
+      <div class="win">
+        <div class="titlebar"><span>Catoro</span><span class="dots">● ● ●</span></div>
+        <div class="stage" style="opacity:.35"><div class="card wide" style="min-height:320px"></div></div>
+        <div class="scrim">
+          <div class="modal">
+            <h4>Chuyển máy chính sang máy này?</h4>
+            <ul>
+              <li>KETOAN-PC sẽ <b>ngừng phục vụ</b> trong vòng 15 phút. Dữ liệu trên KETOAN-PC vẫn còn, không bị xoá.</li>
+              <li>Hải Phong Crew dùng dữ liệu trên máy này, ghi lần cuối 04/12/2026 17:31.</li>
+              <li>Các máy nhân viên phải <b>ghép lại</b> với máy này (mở Catoro trên từng máy, làm theo hướng dẫn).</li>
+              <li>Mọi quản trị văn phòng nhận thư báo.</li>
+            </ul>
+            <p class="muted" style="font-size:13px">Bấm "Đăng nhập lại để chuyển": trình duyệt mở trang đăng nhập Catoro để xác nhận đúng là bạn.</p>
+            <div class="foot"><span class="btn">Huỷ</span><span class="btn pri">Đăng nhập lại để chuyển</span></div>
+          </div>
+        </div>
+      </div>
+      <h3>Đang chuyển / lỗi mạng</h3>
+      <div class="grid2">
+        <div class="win mini"><div class="titlebar"><span>Catoro</span><span class="dots">● ● ●</span></div><div class="stage"><div class="card">
+          <p class="title">Đang chuyển máy chính</p>
+          <div class="steps">
+            <div class="step done"><span class="s">✓</span><span>Xác nhận đăng nhập</span><span></span></div>
+            <div class="step done"><span class="s">✓</span><span>Báo máy chủ Catoro</span><span></span></div>
+            <div class="step now"><span class="s">3</span><span>Huỷ quyền cũ, đối chiếu tài khoản</span><span></span></div>
+            <div class="step todo"><span class="s">4</span><span>Mở cổng cho máy nhân viên</span><span></span></div>
+          </div>
+        </div></div></div>
+        <div class="win mini"><div class="titlebar"><span>Catoro</span><span class="dots">● ● ●</span></div><div class="stage"><div class="card">
+          <p class="title">Chưa chuyển được</p>
+          <div class="banner err"><b>Không kết nối được máy chủ Catoro.</b>Chuyển máy chính cần internet. Chưa có gì thay đổi, KETOAN-PC vẫn là máy chính.</div>
+          <div class="foot"><span class="btn link">Quay lại</span><span class="grow"></span><span class="btn pri">Thử lại</span></div>
+        </div></div></div>
+      </div>
+      <ul class="notes">
+        <li>N4 dùng cùng hộp, chữ đổi: "Đưa dữ liệu của Hải Phong Crew (bản thử) vào Hải Phong Crew?", các dòng: máy này thành máy chính của Hải Phong Crew; người dùng cũ được thêm vào văn phòng theo email, ai chưa thêm được sẽ hiện ở trang Tài khoản; mọi quản trị nhận thư. Nút "Đăng nhập lại để nhận dữ liệu".</li>
+        <li>N2 không cần hộp này (văn phòng chưa có máy chính nào, không ai bị ngừng).</li>
+      </ul>
+    </section>
+
+    <!-- W8 -->
+    <section id="w8">
+      <h2><b>W8</b>Bắt đầu lại như máy mới</h2>
+      <p class="why">Lối thoát của mọi ca. Câu đầu tiên nói "không bị xoá" vì đó là điều người dùng sợ nhất. Hiện đúng chỗ cất để ai cần thì tự tìm.</p>
+      <div class="win">
+        <div class="titlebar"><span>Catoro</span><span class="dots">● ● ●</span></div>
+        <div class="stage" style="opacity:.35"><div class="card wide" style="min-height:300px"></div></div>
+        <div class="scrim">
+          <div class="modal">
+            <h4>Bắt đầu lại như máy mới?</h4>
+            <p>Dữ liệu của <b>Hải Phong Crew</b> trên máy này sẽ được <b>cất sang một bên, không bị xoá</b>. Catoro trên máy này trở về như vừa cài, rồi đi tiếp màn Lần đầu với tài khoản của bạn.</p>
+            <div style="display:grid;gap:6px;font-size:13px">
+              <span class="muted">Cất ở:</span>
+              <span class="code">~/.config/MCAH/Dữ liệu đã cất/2026-12-11 1642 Hải Phong Crew</span>
+              <span class="code">~/Tài liệu/Catoro - Hồ sơ (đã cất 11-12-2026)</span>
+            </div>
+            <p class="muted" style="font-size:13px">Sau này muốn dùng lại: Cài đặt → Dữ liệu cũ đã cất → Tạo tệp sao lưu, rồi khôi phục ở máy chính.</p>
+            <div class="foot"><span class="btn">Huỷ</span><span class="btn pri">Bắt đầu lại</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- W9 -->
+    <section id="w9">
+      <h2><b>W9</b>Cài đặt: Dữ liệu cũ đã cất</h2>
+      <p class="why">Chỉ hiện với quản trị và chỉ khi máy có dữ liệu đã cất. Đặt ngay dưới thẻ Sao lưu dữ liệu.</p>
+      <div class="win">
+        <div class="titlebar"><span>Catoro</span><span class="dots">● ● ●</span></div>
+        <div class="shell">
+          <div class="nav"><div class="logo">Catoro</div><div class="it">Tổng quan</div><div class="it">Thuyền viên</div><div class="it">Tàu</div><div class="it">Đối tác</div><div class="it on">Cài đặt</div></div>
+          <div class="page">
+            <h3>Cài đặt trên máy này</h3>
+            <div class="panel">
+              <div class="hd"><b>Sao lưu dữ liệu</b><span class="btn pri">Sao lưu ngay</span></div>
+              <div class="bd muted" style="padding:12px 18px">… (thẻ hiện có, không đổi)</div>
+            </div>
+            <div class="panel">
+              <div class="hd"><b>Dữ liệu cũ đã cất</b></div>
+              <div class="bd">
+                <div class="row">
+                  <div style="min-width:0"><div style="font-weight:500">Hải Phong Crew (bản thử)</div><div class="muted" style="font-size:13px">Cất lúc 11/12/2026 16:42 · 1.248 thuyền viên · 1,2 GB</div></div>
+                  <div class="acts"><span class="btn">Tạo tệp sao lưu</span><span class="btn" title="Mở thư mục · Xoá">⋯</span></div>
+                </div>
+                <div class="row">
+                  <div style="min-width:0"><div style="font-weight:500">Ánh Dương Marine</div><div class="muted" style="font-size:13px">Cất lúc 02/12/2026 09:10 · 37 thuyền viên · 84 MB</div></div>
+                  <div class="acts"><span class="btn">Tạo tệp sao lưu</span><span class="btn" title="Mở thư mục · Xoá">⋯</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li>"Tạo tệp sao lưu" ghi tệp .zip vào nơi lưu của thẻ Sao lưu (chưa đặt thì hỏi thư mục), tiến độ hiện ngay trong dòng.</li>
+        <li>Menu ⋯ gồm "Mở thư mục" và "Xoá". "Xoá": hộp xác nhận gõ tên văn phòng. Theo quy định xoá tệp, dữ liệu vào thùng rác và mới rời ổ đĩa sau 180 ngày; hộp ghi rõ điều này.</li>
+      </ul>
+    </section>
+
+    <!-- W10 -->
+    <section id="w10">
+      <h2><b>W10</b>Máy chính cũ sau khi chuyển</h2>
+      <p class="why">Trang <code>moved.html</code> đã có. Đổi: máy cũ hỏi máy chủ mỗi 15 phút (không chỉ lúc mở app), và thay câu "gỡ Catoro rồi cài lại" bằng nút Bắt đầu lại.</p>
+      <div class="win">
+        <div class="titlebar"><span>Catoro</span><span class="dots">● ● ●</span></div>
+        <div class="stage short">
+          <div class="card">
+            <p class="title">Văn phòng đã chuyển sang máy chính khác</p>
+            <p>Hải Phong Crew đã chuyển sang máy chính mới lúc 16:50 hôm nay. Máy này ngừng phục vụ để văn phòng không có hai bản dữ liệu.</p>
+            <p class="muted">Dữ liệu cũ vẫn còn trên máy này. Muốn dùng máy này làm máy nhân viên, bấm Bắt đầu lại.</p>
+            <div class="foot"><span class="btn link">Thoát</span><span class="grow"></span><span class="btn pri">Bắt đầu lại như máy mới</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- W11 -->
+    <section id="w11">
+      <h2><b>W11</b>Trang quản trị Axalize: cho nhận dữ liệu văn phòng cũ</h2>
+      <p class="why">Cho ca N4 khi máy chủ không tự chứng minh được tài khoản là chủ dữ liệu cũ (vd. đổi từ máy chủ thử sang máy chủ chính thức). Axalize đọc yêu cầu gửi từ app rồi bật cho văn phòng mới.</p>
+      <div class="web">
+        <div class="bar">catoro.vn/tai-khoan/quan-tri/khach/…</div>
+        <div class="wrap">
+          <div class="box">
+            <h5>Hải Phong Crew</h5>
+            <div class="muted" style="font-size:13px">Chờ cài máy chính · 1 quản trị · tạo 11/12/2026</div>
+            <div style="display:grid;gap:6px;font-size:13px">
+              <span>Cho nhận dữ liệu văn phòng cũ <span class="muted">(tuỳ chọn)</span></span>
+              <div class="input">Hải Phong Crew (bản thử) · mã 7c1e…a42f</div>
+              <span class="muted">Quản trị của văn phòng này được đưa dữ liệu của văn phòng trên vào đây một lần, ở máy có dữ liệu đó.</span>
+            </div>
+            <div><span class="btn pri">Lưu</span></div>
+          </div>
+          <div class="box">
+            <h5>Yêu cầu hỗ trợ</h5>
+            <table class="tbl">
+              <tr><th>Lúc</th><th>Loại</th><th>Tài khoản</th><th>Dữ liệu trên máy</th><th>Liên hệ</th></tr>
+              <tr><td>11/12 16:42</td><td>Nối dữ liệu cũ</td><td>trang@haiphongcrew.vn (chưa có văn phòng)</td><td>Hải Phong Crew (bản thử) · 1.248 thuyền viên · 28/11</td><td>0901 234 567</td></tr>
+              <tr><td>10/12 09:15</td><td>Sao lưu lên cloud</td><td>Ánh Dương Marine</td><td>—</td><td>an@anhduong.vn</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

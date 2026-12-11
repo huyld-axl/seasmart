@@ -4,6 +4,7 @@
 // catoro_admin_step = đã qua mật khẩu, chờ mã (5 phút). HTML thuần không script (CSP); QR là SVG dựng sẵn.
 const QRCode = require('qrcode')
 const config = require('../config')
+const FONT_CSS = require('../views/fonts')
 const accounts = require('../services/accounts')
 const adminAuth = require('../services/admin_auth')
 const totp = require('../services/totp')
@@ -55,7 +56,8 @@ function sameSite(request) {
   return !site || site === 'same-origin' || site === 'none'
 }
 
-const CSS = `:root{color-scheme:light;--primary:#c4580a;--bg:#f3f6f9;--surface:#fff;--fg:#14284b;--muted:#4b5e78;--border:#a3b3c5;--secondary:#e4ecf4;--err:#c10007;--err-bg:#fef2f2;--ok:#007a55;--ok-bg:#ecfdf5;--warn:#bb4d00;--warn-bg:#fffbeb}
+const CSS = `${FONT_CSS}
+:root{color-scheme:light;--primary:#c4580a;--bg:#f3f6f9;--surface:#fff;--fg:#14284b;--muted:#4b5e78;--border:#a3b3c5;--secondary:#e4ecf4;--err:#c10007;--err-bg:#fef2f2;--ok:#007a55;--ok-bg:#ecfdf5;--warn:#bb4d00;--warn-bg:#fffbeb}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font:15px/1.5 "Be Vietnam Pro",Inter,system-ui,'Segoe UI',sans-serif;padding:16px}
 main{width:min(420px,100%);background:var(--surface);border-radius:16px;padding:28px;display:grid;gap:14px}main.wide{width:min(540px,100%)}
 .brand{display:flex;gap:8px;align-items:center;font-weight:700}.brand span{font-size:11px;font-weight:500;padding:2px 8px;border-radius:999px;background:var(--secondary);color:var(--muted)}

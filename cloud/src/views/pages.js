@@ -3,15 +3,17 @@
 const { escapeHtml: e } = require('../util')
 const config = require('../config')
 const MARK = require('./brand_mark')
+const FONT_CSS = require('./fonts')
 
 // Tiền tố đường dẫn khi chạy dưới /account (config.basePath). Trang pháp lý là tệp tĩnh của frontend ở /legal/.
 const B = config.basePath
 
 const CSS = `
+${FONT_CSS}
 :root{color-scheme:light;--primary:#c4580a;--bg:#f3f6f9;--surface:#fff;--fg:#14284b;--muted:#4b5e78;--border:#a3b3c5;--err:#c10007;--err-bg:#fef2f2;--info:#1d4ed8;--info-bg:#eff6ff;--ok:#007a55;--ok-bg:#ecfdf5}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font:15px/1.5 "Be Vietnam Pro",Inter,system-ui,'Segoe UI',sans-serif;padding:16px}
 main{width:min(400px,100%);background:var(--surface);border:1px solid #c3cfdc;border-radius:20px;box-shadow:0 14px 36px -8px rgb(20 41 74 / .08);padding:28px;display:grid;gap:14px}
-.brand{display:flex;gap:10px;align-items:center;font-weight:700;font-size:19px;color:#14284b}.brand b{color:#d9640b}.brand i{width:32px;height:32px;color:#d9640b;display:grid;place-items:center;font-style:normal}.brand i svg{width:30px;height:30px}
+.brand{display:flex;gap:10px;align-items:center;font-weight:700;font-size:19px;color:#14284b}.brand b{color:#d9640b;font-weight:inherit}.brand i{width:32px;height:32px;color:#d9640b;display:grid;place-items:center;font-style:normal}.brand i svg{width:30px;height:30px}
 h1{margin:0;font-size:20px}p{margin:0}.muted{color:var(--muted);font-size:14px}
 label{display:grid;gap:4px;font-size:14px}input{font:inherit;padding:10px 12px;border:1px solid var(--border);border-radius:8px;width:100%;min-height:44px}
 input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--primary);outline-offset:2px}

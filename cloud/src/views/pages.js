@@ -26,7 +26,7 @@ a{color:var(--primary)}.msg{padding:10px 12px;border-radius:8px;font-size:14px}.
 // trang cấm script nên email không hiện. Hai thẻ chú thích này bảo Cloudflare bỏ qua.
 function layout(title, body) {
   return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${e(title)} · Catoro</title><style>${CSS}</style></head><body><!--email_off--><main><div class="brand"><i>${MARK}</i>Cat<b>oro</b></div>${body}</main><!--/email_off--></body></html>`
+<title>${e(title)} · Catoro</title><style>${CSS}</style></head><body><!--email_off--><main><div class="brand"><i>${MARK}</i><span>Cat<b>oro</b></span></div>${body}</main><!--/email_off--></body></html>`
 }
 
 const notice = (kind, text) => (text ? `<div class="msg ${kind}" role="${kind === 'err' ? 'alert' : 'status'}">${e(text)}</div>` : '')
@@ -65,7 +65,7 @@ ${notice('err', error)}${notice('ok', info)}
   // Sau đăng nhập: hiện mã dự phòng và tự chuyển về app (meta refresh, không cần script).
   done: ({ shortCode, redirect }) => `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="refresh" content="1;url=${e(redirect)}"><title>Đã đăng nhập · Catoro</title><style>${CSS}</style></head><body><!--email_off--><main>
-<div class="brand"><i>${MARK}</i>Cat<b>oro</b></div><h1>Đã đăng nhập</h1><p>Đang quay lại app Catoro…</p>
+<div class="brand"><i>${MARK}</i><span>Cat<b>oro</b></span></div><h1>Đã đăng nhập</h1><p>Đang quay lại app Catoro…</p>
 <p class="muted">App không tự vào? Trong app bấm "Nhập mã thủ công" và nhập mã này (có hạn 5 phút):</p>
 <div class="code" aria-label="Mã đăng nhập">${e(shortCode)}</div></main><!--/email_off--></body></html>`,
 

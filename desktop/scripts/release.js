@@ -135,6 +135,25 @@ function copyKeepTime(src, dst) {
   fs.utimesSync(dst, atime, mtime)
 }
 
+// Kênh ổn định trên máy phát hành dùng chung tệp với beta (liên kết cứng): không tốn thêm khoảng 1 GB mỗi bản, mtime tự
+// giống bản beta. Ổ không cho liên kết cứng (khác phân vùng, hệ tệp lạ) thì chép như cũ.
+function linkKeepTime(src, dst) {
+  fs.rmSync(dst, { force: true })
+  try {
+    fs.linkSync(src, dst)
+  } catch {
+    copyKeepTime(src, dst)
+  }
+}
+
+// Bộ cài tải từ CI (dist/installer/) đã nằm trong thư mục kênh sau khi phát: xoá để máy phát hành không giữ thêm
+// một bản. Chỉ xoá khi phát đủ (không --allow-missing): phát thiếu thì lần chạy lại cùng phiên bản còn cần chúng.
+function cleanInstallers(installers) {
+  for (const name of fs.readdirSync(installers)) {
+    if (/\.(deb|exe|dmg|blockmap)$/.test(name) || /^build-info-.*\.json$/.test(name)) fs.rmSync(path.join(installers, name), { force: true })
+  }
+}
+
 function upload(dir, channel) {
   const targets = releaseTargets(productEnv('RELEASE_TARGET'))
   if (!targets.length) return console.log(`Chưa đặt CATORO_RELEASE_TARGET: bản phát nằm ở ${dir}, chưa đẩy lên server.`)
@@ -166,6 +185,10 @@ function release({ channel, key, allowMissing = [], cloudKey }) {
   writeReleases(dir, manifest)
   console.log(`Đã phát ${p.version} kênh ${channel === 'beta' ? 'thử nghiệm' : 'ổn định'}: ${Object.keys(p.files).join(', ')}`)
   upload(dir, channel)
+  if (!allowMissing.length) {
+    cleanInstallers(p.installers)
+    console.log(`Đã xoá bộ cài tải về trong ${path.relative(DESKTOP, p.installers)} (bản phát nằm ở ${path.relative(DESKTOP, dir)})`)
+  }
 }
 
 function promote(version, key) {
@@ -174,7 +197,7 @@ function promote(version, key) {
   if (manifest.version !== version) throw new Error(`Bản thử nghiệm đang là ${manifest.version}, không phải ${version}`)
   const dir = path.join(DESKTOP, 'dist/updates/stable')
   fs.mkdirSync(dir, { recursive: true })
-  for (const f of Object.values(manifest.files)) copyKeepTime(path.join(beta, f.name), path.join(dir, f.name))
+  for (const f of Object.values(manifest.files)) linkKeepTime(path.join(beta, f.name), path.join(dir, f.name))
   const { signature, ...rest } = manifest
   const promoted = sign({ ...rest, channel: 'stable', released_at: new Date().toISOString() }, key)
   fs.writeFileSync(path.join(dir, 'latest.json'), JSON.stringify(promoted, null, 2))
@@ -198,4 +221,4 @@ if (require.main === module) {
   })
 }
 
-module.exports = { plan, sign, writeReleases, releaseTargets, copyKeepTime }
+module.exports = { plan, sign, writeReleases, releaseTargets, copyKeepTime, linkKeepTime, cleanInstallers }

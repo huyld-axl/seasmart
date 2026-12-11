@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Chờ workflow "Desktop build" của commit đang ở HEAD chạy xong, rồi tải 4 bộ cài + build-info vào desktop/dist/installer/.
+# Chờ workflow "Desktop build" của commit đang ở HEAD (push dev, hoặc chạy tay trên nhánh hotfix) chạy xong, rồi tải 4 bộ cài + build-info vào desktop/dist/installer/.
 # Lỗi CI thì in phần log lỗi và thoát 1. Chạy trong repo seasmart:
-#   bash .claude/skills/phat-hanh/scripts/ci-artifacts.sh
+#   bash .claude/skills/phat-hanh-stg/scripts/ci-artifacts.sh
 set -euo pipefail
 
 ROOT=$(git rev-parse --show-toplevel)

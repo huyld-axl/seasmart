@@ -136,6 +136,12 @@
     <div class="card" id="rows"></div>
   </div></section>
 
+  <!-- Chỉ hiện trên staging (env.json beta = true) khi có files/beta/latest.json: tải bản thử nghiệm về cài thử. -->
+  <section class="band beta" id="beta" hidden><div class="wrap">
+    <div class="side"><h2 class="serif">Bản thử nghiệm</h2><p id="beta-text">Chỉ có trên máy chủ thử nghiệm, để thử trước khi phát cho khách.</p></div>
+    <div class="card" id="beta-rows"></div>
+  </div></section>
+
   <!-- Ẩn tới khi files/releases.json có bản cũ hơn (script phát hành giữ 3 bản gần nhất). -->
   <section class="stack" id="older" hidden><div class="wrap">
     <div class="older-head"><h2 class="serif">Bản cũ hơn</h2><p>Catoro giữ 3 bản gần nhất. Chỉ cần khi phải cài lại đúng bản máy chính trong văn phòng đang chạy.</p></div>
@@ -239,6 +245,23 @@
     $('older').hidden = false
   }
 
+  // Bản thử nghiệm (kênh beta): chỉ staging, nginx trả /download/env.json. Máy đã cài thì chuyển kênh trong app.
+  async function renderBeta() {
+    const env = await fetch('env.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    if (!env?.beta) return
+    const m = await fetch('files/beta/latest.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    if (!m?.files) return
+    $('beta-text').innerHTML = `Bản ${esc(m.version)}${m.released_at ? ` · ${dateVi(m.released_at)}` : ''} · <a href="/release-notes/index.html#v${encodeURIComponent(m.version)}">Có gì mới</a>. `
+      + 'Chỉ có trên máy chủ thử nghiệm. Máy đã cài: Cài đặt → Kênh cập nhật → Thử nghiệm (beta).'
+    $('beta-rows').innerHTML = Object.keys(OS).map((k) => {
+      const f = m.files[k]
+      const sub = f ? `${OS[k].need} · ${ext(f.name)} · ${mb(f.size)}` : OS[k].need
+      const btn = f ? `<a class="btn" href="files/beta/${encodeURIComponent(f.name)}">${ICON.download}Tải</a>` : '<span class="btn" aria-disabled="true">Chưa có</span>'
+      return `<div class="row"><div class="os"><b>${OS[k].label}<span class="tag">Thử nghiệm</span></b><small>${sub}</small></div>${btn}</div>`
+    }).join('')
+    $('beta').hidden = false
+  }
+
   function renderLoading() {
     $('rows').innerHTML = [1, 2, 3, 4].map(() => '<div class="row"><div class="os"><span class="sk" style="width:120px;height:16px"></span><br><span class="sk" style="width:180px;height:12px"></span></div><span class="sk" style="width:64px;height:40px;border-radius:12px"></span></div>').join('')
   }
@@ -272,6 +295,7 @@
   }
   document.addEventListener('click', (e) => { if (e.target.closest('[data-retry]')) load() })
   load()
+  renderBeta()
 </script>
 </body>
 </html>

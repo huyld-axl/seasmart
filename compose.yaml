@@ -126,6 +126,7 @@ services:
       network: ${BUILD_NETWORK:-default}
       args:
         FRONTEND_BUILD_ID: ${FRONTEND_BUILD_ID:-manual}
+        FRONTEND_COMMIT: ${FRONTEND_COMMIT:-unknown}
         FRONTEND_API_URL: ${FRONTEND_API_URL:-/api/v1}
       secrets:
         - frontend_env

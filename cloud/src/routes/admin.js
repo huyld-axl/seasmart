@@ -50,14 +50,15 @@ const fmtTime = (d) => (d ? new Date(d).toLocaleString('vi-VN', { timeZone: 'Asi
 const html = (reply, body, code = 200) => reply.code(code).type('text/html; charset=utf-8').send(body)
 
 const TABS = [['', 'Khách hàng'], ['/accounts', 'Tài khoản'], ['/leads', 'Khách liên hệ'], ['/bug-reports', 'Báo lỗi'], ['/audit-log', 'Nhật ký']]
+// email_off: xem layout trong views/pages.js (Cloudflare che email).
 function page(admin, tab, title, content) {
   const tabs = TABS.map(([p, label]) => `<a href="${A}${p}"${p === tab ? ' class="on" aria-current="page"' : ''}>${label}</a>`).join('')
     + `<a href="${config.internalBase}/design-system/" target="_blank" rel="noopener">Design system ↗</a>`
   return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(title)} · Quản trị Catoro</title><style>${CSS}</style></head>
-<body><main><nav class="tabs">${tabs}<span class="who">${e(admin.email)} · <a href="${config.internalBase}/logout">Đăng xuất</a></span></nav>${content}</main></body></html>`
+<body><!--email_off--><main><nav class="tabs">${tabs}<span class="who">${e(admin.email)} · <a href="${config.internalBase}/logout">Đăng xuất</a></span></nav>${content}</main><!--/email_off--></body></html>`
 }
 const confirmPage = (title, content) => `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(title)} · Quản trị Catoro</title><style>${CSS}</style></head>
-<body><main class="confirm"><div class="card">${content}</div></main></body></html>`
+<body><!--email_off--><main class="confirm"><div class="card">${content}</div></main><!--/email_off--></body></html>`
 
 // Form gửi từ trang khác: trình duyệt không gửi cookie SameSite=Lax với POST khác trang; thêm Sec-Fetch-Site cho chắc.
 function sameSite(request) {

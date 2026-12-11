@@ -75,7 +75,7 @@ button.pri,.btn.pri{background:var(--primary);border-color:var(--primary);color:
 @media (max-width:480px){.qrwrap{grid-template-columns:1fr}}`
 
 const layout = (title, body, wide = false) => `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>${e(title)} · Catoro nội bộ</title><style>${CSS}</style></head><body><main${wide ? ' class="wide"' : ''}><div class="brand">Catoro <span>Nội bộ</span></div>${body}</main></body></html>`
+<title>${e(title)} · Catoro nội bộ</title><style>${CSS}</style></head><body><!--email_off--><main${wide ? ' class="wide"' : ''}><div class="brand">Catoro <span>Nội bộ</span></div>${body}</main><!--/email_off--></body></html>`
 const notice = (kind, text) => (text ? `<div class="msg ${kind}" role="${kind === 'err' ? 'alert' : 'status'}">${e(text)}</div>` : '')
 const steps = (items) => `<div class="steps">${items.map(([label, state]) => `<span class="${state}">${state === 'done' ? '✓ ' : ''}${e(label)}</span>`).join('')}</div>`
 const nextInput = (next) => `<input type="hidden" name="next" value="${e(safeNext(next))}">`

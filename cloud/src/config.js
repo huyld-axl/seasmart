@@ -20,6 +20,15 @@ if ((process.env.CLOUD_PUBLIC_URL || '').startsWith('https://') && (!process.env
   throw new Error('Thiếu CLOUD_COOKIE_SECRET (ít nhất 32 ký tự ngẫu nhiên) cho máy chủ chạy thật')
 }
 
+// Khoá ký phiên tài khoản tra cứu của LDP (cookie catoro_ldp), dùng chung với API tra cứu của catoro-ldp. Chạy thật mà
+// thiếu / ngắn thì tắt đăng ký và đăng nhập tra cứu (không dừng cả máy chủ): API tra cứu vẫn cho khách 2 lượt mỗi ngày.
+const DEV_LDP_SECRET = 'chi-dung-tren-may-dev-phien-tra-cuu-0123456789'
+function ldpSessionSecret() {
+  const raw = process.env.LDP_SESSION_SECRET || ''
+  if (!(process.env.CLOUD_PUBLIC_URL || '').startsWith('https://')) return raw || DEV_LDP_SECRET
+  return raw.length >= 32 && raw !== DEV_LDP_SECRET ? raw : ''
+}
+
 const DEV_TOTP_KEY = Buffer.alloc(32, 7).toString('base64')
 // Chạy thật mà thiếu khoá / dùng khoá dev thì dừng, như CLOUD_COOKIE_SECRET.
 function adminTotpKey() {
@@ -75,6 +84,9 @@ module.exports = {
   internalBase: (process.env.CLOUD_INTERNAL_PATH || '/internal').replace(/\/+$/, ''),
   // Thư báo có khách để lại thông tin ở form liên hệ của LDP. Trống thì gửi cho adminEmail; cả hai trống thì không gửi.
   leadEmail: (process.env.CLOUD_LEAD_EMAIL || '').trim(),
+  // Tài khoản tra cứu tàu của LDP (routes/ldp.js): khoá ký cookie catoro_ldp; trống = tắt.
+  ldpSessionSecret: ldpSessionSecret(),
+  ldpSessionDays: 30,
   // Khoá AES-256-GCM mã hoá bí mật TOTP của admin (32 byte, base64).
   adminTotpKey: adminTotpKey(),
 }

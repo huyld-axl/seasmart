@@ -49,7 +49,7 @@ const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('vi-VN', { timeZone: 
 const fmtTime = (d) => (d ? new Date(d).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short', timeStyle: 'short' }) : '')
 const html = (reply, body, code = 200) => reply.code(code).type('text/html; charset=utf-8').send(body)
 
-const TABS = [['', 'Khách hàng'], ['/accounts', 'Tài khoản'], ['/leads', 'Khách liên hệ'], ['/bug-reports', 'Báo lỗi'], ['/audit-log', 'Nhật ký']]
+const TABS = [['', 'Khách hàng'], ['/accounts', 'Tài khoản'], ['/leads', 'Khách liên hệ'], ['/ldp-users', 'Tài khoản tra cứu'], ['/bug-reports', 'Báo lỗi'], ['/audit-log', 'Nhật ký']]
 // email_off: xem layout trong views/pages.js (Cloudflare che email).
 function page(admin, tab, title, content) {
   const tabs = TABS.map(([p, label]) => `<a href="${A}${p}"${p === tab ? ' class="on" aria-current="page"' : ''}>${label}</a>`).join('')
@@ -446,6 +446,26 @@ ${lock ? '<label>Lý do *<textarea name="reason" maxlength="500" required></text
       .map(([v, label]) => `<a class="btn${v === only ? ' pri' : ''}" href="${A}/leads${v ? `?loai=${v}` : ''}">${label}</a>`).join(' ')
     return html(reply, page(request.admin, '/leads', 'Khách liên hệ', `<p class="actions" style="margin:0 0 12px">${filter}</p><div class="scroll"><table><tr><th>Lúc</th><th>Loại</th><th>Họ tên</th><th>Đơn vị / Văn phòng</th><th>Liên hệ</th><th>Nội dung</th><th>Ghi chú</th><th>IP</th></tr>
 ${body || '<tr><td colspan="8" class="muted">Chưa có ai liên hệ.</td></tr>'}</table></div><p class="muted small" style="margin:0">300 dòng gần nhất. Trang giới thiệu: form liên hệ ở /intro, gửi lại cùng số / email trong 24 giờ không tạo dòng mới. Yêu cầu hỗ trợ (app): Quản trị viên của văn phòng gửi từ app máy tính (máy chính), ví dụ muốn lưu bản sao lưu lên Google Drive / cloud.</p>`))
+  })
+
+  // ---- Tài khoản tra cứu tàu của trang giới thiệu (routes/ldp.js, bảng ldp_user) ----
+  // ?tai=csv: tải cả danh sách (mở bằng Excel; có BOM để Excel đọc đúng tiếng Việt).
+  fastify.get(`${A}/ldp-users`, { preHandler: guard }, async (request, reply) => {
+    const csv = request.query?.tai === 'csv'
+    const { rows } = await pool.query(
+      `SELECT created_at, full_name, email, phone, signup_method, last_login_at, disabled_at, signup_ip
+       FROM ldp_user WHERE deleted_at IS NULL ORDER BY created_at DESC ${csv ? '' : 'LIMIT 300'}`
+    )
+    const how = (m) => (m === 'google' ? 'Google' : 'Email')
+    if (csv) {
+      const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
+      const lines = [['Ngày đăng ký', 'Họ tên', 'Email', 'Số điện thoại', 'Đăng ký bằng', 'Đăng nhập gần nhất', 'Bị khoá'].map(cell).join(',')]
+        .concat(rows.map((r) => [fmtTime(r.created_at), r.full_name, r.email, r.phone, how(r.signup_method), fmtTime(r.last_login_at), r.disabled_at ? 'Có' : ''].map(cell).join(',')))
+      return reply.header('Content-Disposition', 'attachment; filename="catoro-tai-khoan-tra-cuu.csv"').header('Cache-Control', 'no-store').type('text/csv; charset=utf-8').send(`\uFEFF${lines.join('\r\n')}\r\n`)
+    }
+    const body = rows.map((r) => `<tr><td>${e(fmtTime(r.created_at))}</td><td>${e(r.full_name)}</td><td class="mono">${e(r.email)}</td><td class="mono">${e(r.phone || '—')}</td><td>${how(r.signup_method)}</td><td>${e(fmtTime(r.last_login_at) || '—')}</td><td>${r.disabled_at ? '<span class="tag err">Bị khoá</span>' : ''}</td><td class="mono">${e(r.signup_ip || '—')}</td></tr>`).join('')
+    return html(reply, page(request.admin, '/ldp-users', 'Tài khoản tra cứu', `<p class="actions" style="margin:0 0 12px"><a class="btn" href="${A}/ldp-users?tai=csv">Tải danh sách (Excel)</a></p><div class="scroll"><table><tr><th>Đăng ký lúc</th><th>Họ tên</th><th>Email</th><th>Số điện thoại</th><th>Bằng</th><th>Đăng nhập gần nhất</th><th></th><th>IP</th></tr>
+${body || '<tr><td colspan="8" class="muted">Chưa có ai đăng ký.</td></tr>'}</table></div><p class="muted small" style="margin:0">300 người đăng ký gần nhất. Khách đăng ký ở trang Tra cứu tàu để tra quá 2 lượt mỗi ngày. Tài khoản này chỉ dùng để tra cứu, không vào được app.</p>`))
   })
 
   // ---- Báo lỗi từ app (routes/bug_report.js) ----

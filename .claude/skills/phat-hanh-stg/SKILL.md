@@ -29,6 +29,7 @@ git branch --show-current          # phải là dev
 gh auth status                     # phải đăng nhập github.com
 test -f desktop/.release/release-key.pem && echo "có khoá ký"   # chỉ kiểm có tệp, KHÔNG đọc nội dung
 git fetch origin --tags && git status -sb    # dev không được tụt sau origin/dev
+ssh -o BatchMode=yes -o ConnectTimeout=10 catoro-release-host true && echo "vào được server catoro.vn"
 ```
 
 Thư mục catoro-ldp: `$CATORO_LDP_DIR`, không đặt thì thử `../Catoro LDP` rồi `../catoro-ldp` (phải là repo có remote
@@ -37,6 +38,8 @@ Thư mục catoro-ldp: `$CATORO_LDP_DIR`, không đặt thì thử `../Catoro LD
 - Chưa có `gh` hoặc chưa đăng nhập: dừng, đưa hai lệnh `sudo apt install gh` và `gh auth login` (GitHub.com, HTTPS,
   đăng nhập qua trình duyệt), mỗi lệnh một khối `bash`.
 - Không có khoá ký: máy này không phải máy phát hành, dừng.
+- Không vào được `catoro-release-host`: thiếu Host bí danh trong `~/.ssh/config` (xem `docs/catoro-quy-trinh-phat-hanh.md`,
+  dòng "Đích đẩy bộ cài"). Dừng, nhờ người dùng xin IP thật của server catoro.vn từ người cầm server. Không ghi IP vào repo.
 - Không đọc, không grep tệp `.env` nào.
 
 ## 1. Có gì mới
@@ -115,7 +118,7 @@ Trong `desktop/`, đích đặt ngay trên dòng lệnh (giữ cả hai server: 
 tệp lúc promote; trang tải catoro.vn không hiện bản beta):
 
 ```bash
-CATORO_RELEASE_TARGET=mcah-release@mcah.axalize.vn:/srv/mcah/releases,catoro-release@catoro.vn:/srv/catoro/releases npm run release -- --channel beta
+CATORO_RELEASE_TARGET=mcah-release@mcah.axalize.vn:/srv/mcah/releases,catoro-release-host:/srv/catoro/releases npm run release -- --channel beta
 ```
 
 **Không** `--promote` ở đây: kênh ổn định chỉ đổi khi phát hành prod. Script tự chặn khi thiếu bộ cài, khác commit,

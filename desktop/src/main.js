@@ -3,7 +3,7 @@
 // Khởi động: màn chờ → Postgres → migration → Fastify → giao diện; hỏng bước nào thì hiện màn lỗi có mã (GĐ1 mục 3.2).
 const path = require('path')
 const fs = require('fs')
-const { app, BrowserWindow, Menu, protocol, net, shell, dialog, Notification } = require('electron')
+const { app, BrowserWindow, Menu, protocol, net, shell, dialog, Notification, powerMonitor } = require('electron')
 const { pathToFileURL } = require('url')
 const { productEnv } = require('./env')
 const { defaultFilesDir, legacyFilesDirToPin } = require('./files-dir')
@@ -733,3 +733,16 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
     process.exit(0)
   })
 }
+// Tắt máy mà Catoro còn mở: hệ điều hành gửi SIGTERM cho mọi tiến trình của app cùng lúc, tiến trình đồ hoạ (GPU) của Chromium
+// chết trước, Chromium mở lại không được thì tự dừng bằng SIGTRAP và Ubuntu hiện bảng "Catoro has closed unexpectedly" lần mở máy sau.
+// Linux / macOS báo trước khi tắt máy: xin hoãn (tối đa vài giây) và thoát gọn như bấm Thoát, trước khi hệ điều hành gửi SIGTERM.
+app.whenReady().then(() => {
+  // Electron 39 trên Linux: listener đầu tiên của powerMonitor mà là 'shutdown' thì bị bỏ sót (không xin hoãn tắt máy).
+  // Gắn trước một listener khác cho chắc, không phụ thuộc pin.js gắn 'lock-screen' trước hay sau.
+  powerMonitor.on('resume', () => {})
+  powerMonitor.on('shutdown', (event) => {
+    event?.preventDefault?.()
+    console.error('Máy sắp tắt, thoát Catoro')
+    app.quit()
+  })
+})

@@ -31,6 +31,9 @@ const mailer = {
   // Không có liên kết: chỉ mã, để thư không giống thư lừa đảo và không ai bấm nhầm.
   loginCode: (to, code) =>
     send({ to, subject: `Mã đăng nhập Catoro: ${code}`, text: `Mã đăng nhập Catoro của bạn: ${code}\n\nMã có hạn 10 phút. Không phải bạn đang đăng nhập thì bỏ qua thư này.` }),
+  // Tài khoản tra cứu tàu của trang giới thiệu (services/ldp_users.js).
+  ldpCode: (to, code) =>
+    send({ to, subject: `Mã xác nhận Catoro: ${code}`, text: `Mã xác nhận tra cứu tàu Catoro của anh chị: ${code}\n\nMã có hạn 10 phút. Không phải anh chị vừa đăng ký hoặc đăng nhập thì bỏ qua thư này.` }),
 }
 
 module.exports = mailer

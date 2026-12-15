@@ -425,27 +425,32 @@ ${lock ? '<label>Lý do *<textarea name="reason" maxlength="500" required></text
   // ?loai=ldp | app để lọc một loại.
   fastify.get(`${A}/leads`, { preHandler: guard }, async (request, reply) => {
     const { KINDS, PROVIDERS } = require('./support')
-    const only = ['ldp', 'app'].includes(request.query?.loai) ? request.query.loai : null
+    const only = ['ldp', 'tra_cuu', 'app'].includes(request.query?.loai) ? request.query.loai : null
     const { rows } = await pool.query(
       `SELECT * FROM (
-         SELECT 'ldp' AS source, created_at, id, name, company, contact, page AS detail, NULL AS note, ip FROM lead
+         SELECT 'ldp' AS source, created_at, id::text AS id, name, company, contact, page AS detail, NULL AS note, ip FROM lead
          UNION ALL
-         SELECT 'app', r.created_at, r.id, r.contact_name, o.name, r.contact, r.kind || ':' || coalesce(r.provider, ''), r.note, r.ip
+         SELECT 'tra_cuu', created_at, id::text, full_name, NULL, concat_ws(' · ', email::text, phone), signup_method, NULL, signup_ip
+           FROM ldp_user WHERE deleted_at IS NULL
+         UNION ALL
+         SELECT 'app', r.created_at, r.id::text, r.contact_name, o.name, r.contact, r.kind || ':' || coalesce(r.provider, ''), r.note, r.ip
            FROM support_request r JOIN office o ON o.id = r.office_id
        ) x WHERE $1::text IS NULL OR source = $1 ORDER BY created_at DESC, id DESC LIMIT 300`,
       [only]
     )
     const what = (r) => {
       if (r.source === 'ldp') return `Trang ${r.detail || '—'}`
+      if (r.source === 'tra_cuu') return `Đăng ký tra cứu tàu bằng ${r.detail === 'google' ? 'Google' : 'email'}`
       const [kind, provider] = String(r.detail).split(':')
       return `${KINDS[kind] || kind}${provider ? ` · ${PROVIDERS[provider] || provider}` : ''}`
     }
-    const tag = (r) => (r.source === 'ldp' ? '<span class="tag">Trang giới thiệu</span>' : '<span class="tag ok">Yêu cầu hỗ trợ (app)</span>')
-    const body = rows.map((r) => `<tr><td>${e(fmtTime(r.created_at))}</td><td>${tag(r)}</td><td>${e(r.name)}</td><td>${e(r.company)}</td><td class="mono">${e(r.contact)}</td><td>${e(what(r))}</td><td>${e(r.note || '—')}</td><td class="mono">${e(r.ip || '—')}</td></tr>`).join('')
-    const filter = [[null, 'Tất cả'], ['ldp', 'Trang giới thiệu'], ['app', 'Yêu cầu hỗ trợ (app)']]
+    const tag = (r) =>
+      r.source === 'ldp' ? '<span class="tag">Trang giới thiệu</span>' : r.source === 'tra_cuu' ? '<span class="tag">Tài khoản tra cứu</span>' : '<span class="tag ok">Yêu cầu hỗ trợ (app)</span>'
+    const body = rows.map((r) => `<tr><td>${e(fmtTime(r.created_at))}</td><td>${tag(r)}</td><td>${e(r.name)}</td><td>${e(r.company || '—')}</td><td class="mono">${e(r.contact)}</td><td>${e(what(r))}</td><td>${e(r.note || '—')}</td><td class="mono">${e(r.ip || '—')}</td></tr>`).join('')
+    const filter = [[null, 'Tất cả'], ['ldp', 'Trang giới thiệu'], ['tra_cuu', 'Tài khoản tra cứu'], ['app', 'Yêu cầu hỗ trợ (app)']]
       .map(([v, label]) => `<a class="btn${v === only ? ' pri' : ''}" href="${A}/leads${v ? `?loai=${v}` : ''}">${label}</a>`).join(' ')
     return html(reply, page(request.admin, '/leads', 'Khách liên hệ', `<p class="actions" style="margin:0 0 12px">${filter}</p><div class="scroll"><table><tr><th>Lúc</th><th>Loại</th><th>Họ tên</th><th>Đơn vị / Văn phòng</th><th>Liên hệ</th><th>Nội dung</th><th>Ghi chú</th><th>IP</th></tr>
-${body || '<tr><td colspan="8" class="muted">Chưa có ai liên hệ.</td></tr>'}</table></div><p class="muted small" style="margin:0">300 dòng gần nhất. Trang giới thiệu: form liên hệ ở /intro, gửi lại cùng số / email trong 24 giờ không tạo dòng mới. Yêu cầu hỗ trợ (app): Quản trị viên của văn phòng gửi từ app máy tính (máy chính), ví dụ muốn lưu bản sao lưu lên Google Drive / cloud.</p>`))
+${body || '<tr><td colspan="8" class="muted">Chưa có ai liên hệ.</td></tr>'}</table></div><p class="muted small" style="margin:0">300 dòng gần nhất. Trang giới thiệu: form liên hệ ở /intro, gửi lại cùng số / email trong 24 giờ không tạo dòng mới. Tài khoản tra cứu: khách đăng ký ở trang Tra cứu tàu (email · số điện thoại nếu có), xem thêm ở tab Tài khoản tra cứu. Yêu cầu hỗ trợ (app): Quản trị viên của văn phòng gửi từ app máy tính (máy chính), ví dụ muốn lưu bản sao lưu lên Google Drive / cloud.</p>`))
   })
 
   // ---- Tài khoản tra cứu tàu của trang giới thiệu (routes/ldp.js, bảng ldp_user) ----

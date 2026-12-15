@@ -83,8 +83,7 @@ async function ldpRoutes(fastify) {
 
   fastify.post('/public/ldp/verify', { config: { rateLimit: { max: 30, timeWindow: '10 minutes' } }, bodyLimit: 1024 }, (request, reply) => handle(reply, async () => {
     const body = checkPost(request)
-    const { user, created } = await ldpUsers.verifyCode({ email: body.email, code: body.code, ip: request.ip })
-    if (created) ldpUsers.notifySignup(user).catch((error) => request.log.error({ err: error }, 'Không gửi được thư báo khách đăng ký tra cứu'))
+    const { user } = await ldpUsers.verifyCode({ email: body.email, code: body.code, ip: request.ip })
     startSession(reply, user)
     return { ok: true, ...publicUser(user) }
   }))
@@ -133,8 +132,7 @@ async function finishGoogle(request, reply, pending) {
   if (request.query.error) return reply.redirect(back)
   try {
     const profile = await google.finish({ code: String(request.query.code || ''), state: String(request.query.state || ''), pending })
-    const { user, created } = await ldpUsers.forGoogle(profile, request.ip)
-    if (created) ldpUsers.notifySignup(user).catch((error) => request.log.error({ err: error }, 'Không gửi được thư báo khách đăng ký tra cứu'))
+    const { user } = await ldpUsers.forGoogle(profile, request.ip)
     startSession(reply, user)
     return reply.redirect(back)
   } catch (error) {

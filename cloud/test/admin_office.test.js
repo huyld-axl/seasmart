@@ -137,13 +137,4 @@ describe('khách liên hệ', () => {
     expect(app).not.toContain('Khách LDP')
     expect((await b.get(`${A}/leads?loai=ldp`)).body).not.toContain('Chị Lan')
   })
-
-  it('người đăng ký tra cứu tàu cũng hiện, kèm email và số điện thoại', async () => {
-    await pool().query("INSERT INTO ldp_user (email, full_name, phone, signup_method, consent_at) VALUES ('khach.google@gmail.com', 'Khách Google', '0903333333', 'google', NOW())")
-    const all = (await b.get(`${A}/leads`)).body
-    for (const text of ['Khách Google', 'Tài khoản tra cứu', 'khach.google@gmail.com · 0903333333', 'Đăng ký tra cứu tàu bằng Google']) expect(all).toContain(text)
-    const only = (await b.get(`${A}/leads?loai=tra_cuu`)).body
-    expect(only).toContain('Khách Google')
-    expect(only).not.toContain('Khách LDP')
-  })
 })

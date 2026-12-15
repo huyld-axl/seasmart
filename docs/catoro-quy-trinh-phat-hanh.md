@@ -35,6 +35,9 @@ Ba skill trong `.claude/skills/` làm theo bảng này:
 Chỉ nói "phát hành" thì Claude hỏi lại stg hay prod. Server ghi commit đang chạy ở `/version.json` (`deploy.sh` truyền
 vào ảnh frontend) để skill biết auto-deploy đã xong.
 
+Đổi biến trong `.env` trên server (ví dụ `SMTP_FROM_NAME`): container chỉ đọc lại khi deploy lại. Người cầm server
+chạy lại `deploy.sh`, hoặc chờ lần merge kế tiếp vào nhánh của môi trường đó.
+
 Dung lượng: máy phát hành xoá bộ cài tải từ CI sau khi phát đủ; mỗi kênh giữ 3 bản, kênh ổn định dùng chung tệp với beta
 (liên kết cứng) cả trên máy lẫn trên server; `deploy.sh` xoá ảnh Docker cũ. Skill kiểm `releases.json` mỗi kênh không
 quá 3 bản sau mỗi lần phát.

@@ -177,6 +177,8 @@ async function webRoutes(fastify) {
   fastify.get('/google/callback', loginLimit, async (request, reply) => {
     const pending = readCookie(request, 'catoro_g')
     clearCookie(reply, 'catoro_g')
+    // Khách tra cứu tàu của trang giới thiệu (routes/ldp.js): cấp phiên tra cứu, quay về trang LDP.
+    if (pending?.ldp) return require('./ldp').finishGoogle(request, reply, pending)
     if (request.query.error) return html(reply, loginPage(request, { error: 'Đã huỷ đăng nhập bằng Google.' }), 400)
     try {
       const profile = await google.finish({ code: String(request.query.code || ''), state: String(request.query.state || ''), pending })

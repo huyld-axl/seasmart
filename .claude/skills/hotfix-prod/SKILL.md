@@ -69,7 +69,7 @@ Người dùng đồng ý: đi tiếp.
 - Có bản app, trong `desktop/` (phát thẳng kênh ổn định; kênh beta giữ bản đang thử, sẽ có bản sửa ở đợt stg sau):
 
   ```bash
-  CATORO_RELEASE_TARGET=mcah-release@mcah.axalize.vn:/srv/mcah/releases,catoro-release@catoro.vn:/srv/catoro/releases npm run release -- --channel stable
+  CATORO_RELEASE_TARGET=mcah-release@mcah.axalize.vn:/srv/mcah/releases,catoro-release-host:/srv/catoro/releases npm run release -- --channel stable
   ```
 
 - Kiểm như bước 6 của `phat-hanh-prod` (chờ `cho-server.sh` tới commit `origin/production` mới, `kiem-bo-cai.sh` kênh stable).

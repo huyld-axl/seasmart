@@ -57,7 +57,7 @@ Mỗi repo có thay đổi so với `origin/production`:
 Trong `desktop/`:
 
 ```bash
-CATORO_RELEASE_TARGET=mcah-release@mcah.axalize.vn:/srv/mcah/releases,catoro-release@catoro.vn:/srv/catoro/releases npm run release -- --promote <phiên bản>
+CATORO_RELEASE_TARGET=mcah-release@mcah.axalize.vn:/srv/mcah/releases,catoro-release-host:/srv/catoro/releases npm run release -- --promote <phiên bản>
 ```
 
 Chỉ ký lại `latest.json` kênh ổn định; bộ cài là đúng tệp beta (liên kết cứng trên máy, trên server). Cả hai server:

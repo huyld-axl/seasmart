@@ -46,7 +46,8 @@ beforeEach(async () => {
 })
 
 describe('đăng ký bằng email', () => {
-  it('gửi mã, nhập đúng thì tạo tài khoản và cấp phiên', async () => {
+  it('gửi mã, nhập đúng thì tạo tài khoản và cấp phiên; không gửi thư báo cho quản trị', async () => {
+    const before = mailer.sent.length
     const res = await post('/public/ldp/signup', GOOD)
     expect(res.statusCode).toBe(200)
     const code = lastCode('b.tran@congty.vn')
@@ -56,6 +57,8 @@ describe('đăng ký bằng email', () => {
 
     const ok = await post('/public/ldp/verify', { email: 'b.tran@congty.vn', code })
     expect(ok.statusCode).toBe(200)
+    // Chỉ một thư: thư mã gửi khách (người đăng ký mới xem ở /internal, không gửi thư báo)
+    expect(mailer.sent.length).toBe(before + 1)
     expect(ok.json()).toMatchObject({ ok: true, signedIn: true, name: 'Trần Thị B', email: 'b.tran@congty.vn', needPhone: false })
     const cookie = sessionCookie(ok)
     expect(cookie).toBeTruthy()
@@ -111,12 +114,12 @@ describe('đăng nhập bằng email', () => {
     expect(sessionCookie(res)).toBeTruthy()
   })
 
-  it('email chưa đăng ký: trả như thường, thư chỉ mời đăng ký, không có mã dùng được', async () => {
+  it('email chưa đăng ký: báo ngay, không gửi thư, không tạo tài khoản', async () => {
+    const before = mailer.sent.length
     const res = await post('/public/ldp/login', { email: 'chua.co@gmail.com' })
-    expect(res.statusCode).toBe(200)
-    const mail = [...mailer.sent].reverse().find((m) => m.to === 'chua.co@gmail.com')
-    expect(mail.subject).toBe('Email này chưa đăng ký tra cứu tàu Catoro')
-    expect((await post('/public/ldp/verify', { email: 'chua.co@gmail.com', code: '123456' })).json().error).toBe('code_invalid')
+    expect(res.statusCode).toBe(404)
+    expect(res.json()).toMatchObject({ error: 'not_registered', fields: ['email'] })
+    expect(mailer.sent.length).toBe(before)
     expect((await pool().query('SELECT COUNT(*)::int AS n FROM ldp_user')).rows[0].n).toBe(0)
   })
 
@@ -124,6 +127,8 @@ describe('đăng nhập bằng email', () => {
     await post('/public/ldp/signup', GOOD)
     const ok = await post('/public/ldp/verify', { email: GOOD.email, code: lastCode('b.tran@congty.vn') })
     await pool().query('UPDATE ldp_user SET disabled_at = NOW()')
+    await ageCodes()
+    expect((await post('/public/ldp/login', { email: GOOD.email })).json().error).toBe('account_disabled')
     const me = await app.inject({ method: 'GET', url: '/public/ldp/me', headers: { cookie: sessionCookie(ok) } })
     expect(me.json().signedIn).toBe(false)
   })

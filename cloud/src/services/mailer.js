@@ -34,12 +34,6 @@ const mailer = {
   // Tài khoản tra cứu tàu của trang giới thiệu (services/ldp_users.js).
   ldpCode: (to, code) =>
     send({ to, subject: `Mã xác nhận Catoro: ${code}`, text: `Mã xác nhận tra cứu tàu Catoro của anh chị: ${code}\n\nMã có hạn 10 phút. Không phải anh chị vừa đăng ký hoặc đăng nhập thì bỏ qua thư này.` }),
-  ldpNoAccount: (to) =>
-    send({
-      to,
-      subject: 'Email này chưa đăng ký tra cứu tàu Catoro',
-      text: `Có người vừa đăng nhập tra cứu tàu Catoro bằng email này, nhưng email chưa có tài khoản.\n\nĐể tra thêm, anh chị mở trang Tra cứu tàu trên ${new URL(config.publicUrl).host}, bấm Đăng ký miễn phí rồi điền họ tên và email. Không phải anh chị thì bỏ qua thư này.`,
-    }),
 }
 
 module.exports = mailer

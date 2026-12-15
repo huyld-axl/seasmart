@@ -4,7 +4,6 @@
 // (như services/login_codes.js của tài khoản app).
 const crypto = require('crypto')
 const pool = require('../db')
-const config = require('../config')
 const mailer = require('./mailer')
 const { sha256, EMAIL } = require('../util')
 
@@ -90,8 +89,8 @@ const ldpUsers = {
   },
 
   // Gửi mã. signup = { fullName, phone } khi đăng ký; null khi đăng nhập. Email đã có tài khoản thì mã luôn là mã đăng
-  // nhập (đăng ký lại không ghi đè tên / số cũ). Đăng nhập bằng email chưa có tài khoản: gửi thư mời đăng ký, không có mã
-  // dùng được (trả như thường để không dò được email nào đã đăng ký).
+  // nhập (đăng ký lại không ghi đè tên / số cũ). Đăng nhập bằng email chưa có tài khoản: báo ngay để khách chuyển sang
+  // đăng ký, không gửi thư (anh Huy chọn, 15/12/2026).
   async sendCode({ email, signup = null, ip }, db = pool) {
     email = validEmail(email)
     const wait = await ldpUsers.waitSeconds(email, db)
@@ -104,18 +103,13 @@ const ldpUsers = {
     if (counts.by_email >= MAX_PER_EMAIL_HOUR || counts.by_ip >= MAX_PER_IP_HOUR) throw fail(429, 'send_limited', 'Đã gửi quá nhiều mã. Anh chị thử lại sau 1 giờ.')
 
     const user = await ldpUsers.findByEmail(email, db)
-    if (user?.disabled_at) {
-      // Tài khoản bị khoá: không gửi mã, trả như thường.
-      await ldpUsers.recordCode(db, { email, signup: null, codeHash: 'x', usable: false, ip })
-      return
-    }
+    if (!user && !signup) throw fail(404, 'not_registered', 'Email này chưa đăng ký. Anh chị bấm Đăng ký miễn phí nhé.', { fields: ['email'] })
+    if (user?.disabled_at) throw fail(403, 'account_disabled', 'Tài khoản này đã bị khoá. Anh chị liên hệ Axalize.')
     const pendingSignup = !user && signup ? { full_name: signup.fullName, phone: signup.phone, consent_at: new Date().toISOString(), ip: ip || null } : null
-    const usable = Boolean(user || pendingSignup)
     const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0')
     await db.query('UPDATE ldp_login_code SET revoked_at = NOW() WHERE email = $1 AND used_at IS NULL AND revoked_at IS NULL', [email])
-    await ldpUsers.recordCode(db, { email, signup: pendingSignup, codeHash: hashCode(email, code), usable, ip })
-    if (usable) await mailer.ldpCode(email, code)
-    else await mailer.ldpNoAccount(email)
+    await ldpUsers.recordCode(db, { email, signup: pendingSignup, codeHash: hashCode(email, code), usable: true, ip })
+    await mailer.ldpCode(email, code)
   },
 
   async recordCode(db, { email, signup, codeHash, usable, ip }) {
@@ -196,19 +190,6 @@ const ldpUsers = {
 
   // Người đăng nhập Google chưa có số và chưa được hỏi.
   needsPhone: (user) => !user.phone && !user.phone_asked_at && user.signup_method === 'google',
-
-  // Thư báo có người đăng ký mới (cùng nơi nhận với form liên hệ).
-  async notifySignup(user) {
-    const to = config.leadEmail || config.adminEmail
-    if (!to) return
-    const when = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
-    const how = user.signup_method === 'google' ? 'Google' : 'email'
-    await mailer.send({
-      to,
-      subject: `Khách đăng ký tra cứu tàu: ${user.full_name}`,
-      text: `Có khách đăng ký tài khoản tra cứu tàu ở trang giới thiệu Catoro (${when}, đăng ký bằng ${how}).\n\nHọ tên: ${user.full_name}\nEmail: ${user.email}\nSố điện thoại: ${user.phone || '(không để lại)'}\n\nXem tất cả ở khu quản trị, mục Tài khoản tra cứu.`,
-    })
-  },
 }
 
 module.exports = ldpUsers
